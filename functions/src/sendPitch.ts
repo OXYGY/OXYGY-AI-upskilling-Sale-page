@@ -32,7 +32,7 @@ export async function sendPitch(apiKey: string | undefined, input: unknown): Pro
   }
 
   const table = String(tableName ?? "").replace(/[\r\n<>&"]/g, " ").trim().slice(0, 60) || "Your table";
-  const slug = table.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "table";
+  const fileTitle = `${tableName ? table : "Table"} - AI Innovation HR Factory`.replace(/[\\/:*?|]+/g, " ").replace(/\s+/g, " ").trim();
 
   const resp = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -44,7 +44,7 @@ export async function sendPitch(apiKey: string | undefined, input: unknown): Pro
       subject: `Your pitch card · ${table}`,
       text: `Hello,\n\nAttached is the pitch card ${table} built in the OXYGY Innovation Sandbox.\n\nOXYGY`,
       html: `<p>Hello,</p><p>Attached is the pitch card <strong>${table}</strong> built in the OXYGY Innovation Sandbox.</p><p>OXYGY</p>`,
-      attachments: [{ filename: `pitch-card-${slug}.pdf`, content: pdf.toString("base64") }],
+      attachments: [{ filename: `${fileTitle}.pdf`, content: pdf.toString("base64") }],
     }),
   });
 
