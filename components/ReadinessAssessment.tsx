@@ -206,7 +206,7 @@ const SCORING_STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Users, title: 'Answer', body: 'Each statement is rated from 1 (strongly disagree) to 5 (strongly agree). "Not applicable" is always allowed and never counts against you.' },
   { icon: Layers, title: 'Average', body: 'Answers are averaged within each category, every question weighted equally, so no single question can swing the result.' },
   { icon: Target, title: 'Combine', body: 'Category averages roll up into two scores: Strategic Context and Work Environment, each on the same 1–5 scale.' },
-  { icon: LayoutGrid, title: 'Place', body: 'The scale midpoint (3.0) splits each axis. Where your two scores land decides which of the four quadrants you sit in.' },
+  { icon: LayoutGrid, title: 'Place', body: 'Based on your results across both factors, you are placed in the matrix quadrant that best reflects where your organisation stands today.' },
 ];
 
 /* One factor: title + main question always visible; "what it measures" and sources behind a toggle */
