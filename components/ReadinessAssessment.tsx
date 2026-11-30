@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, AlertTriangle, RadioTower, Lightbulb, Trophy, Compass, Users, ChevronDown, GraduationCap, RefreshCw, Share2, Shield, Target, TrendingUp, FlaskConical, Network } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, AlertTriangle, RadioTower, Lightbulb, Trophy, Compass, Users, ChevronDown, GraduationCap, RefreshCw, Share2, Shield, Target, TrendingUp, FlaskConical, Network, Layers, LayoutGrid, Eye } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ArtifactClosing } from './ArtifactClosing';
 import {
   PROFILES,
   PHASE1_WHY,
-  strategicScore,
-  workEnvScore,
-  overallScore,
   type Profile,
   type ProfileId,
   type Evidence,
-  type ProfileTraits,
   type Offering,
 } from './readinessData';
 
@@ -31,11 +27,12 @@ const PROFILE_ICON: Record<ProfileId, LucideIcon> = {
    Deliberately qualitative, not the literal question bank — the questions themselves are part of
    what a client pays OXYGY to run; the page explains why each dimension matters for the transformation. */
 interface InsightPoint { icon: LucideIcon; label: string }
-interface SurveyCategory { id: string; title: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }
+interface SurveyCategory { id: string; color: string; title: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }
 
 const SURVEY_CATEGORIES: SurveyCategory[] = [
   {
     id: 'demographics',
+    color: '#718096',
     title: 'Demographics',
     icon: Users,
     description: 'So every other score can be read in context, not as one flat number for the whole company.',
@@ -48,6 +45,7 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'ai-literacy-perceptions',
+    color: '#5B6DC2',
     title: 'AI Literacy & Perceptions',
     icon: Lightbulb,
     description: "Adoption moves at the speed of people's skill and trust in AI, not the strategy on paper.",
@@ -60,6 +58,7 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'organisational-motivation',
+    color: '#2B4C7E',
     title: 'Organisational Motivation',
     icon: Compass,
     description: "A strategy nobody's heard of can't be acted on, however good it looks on paper.",
@@ -72,6 +71,7 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'management-practices',
+    color: '#C4A934',
     title: 'Management Practices',
     icon: Shield,
     description: 'Good ideas still die in bureaucracy, even inside organisations with a clear strategy.',
@@ -84,6 +84,7 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'resources-teamwork',
+    color: '#2C9A94',
     title: 'Resources & Teamwork',
     icon: Network,
     description: 'Even the best strategy fails without the time, budget, skills and team needed to deliver it.',
@@ -104,16 +105,6 @@ const hexA = (hex: string, a: number) => {
 
 /* ---------- 2x2 AI Innovator matrix, used as the interactive profile selector ---------- */
 function MatrixSelector({ selectedId, onSelect }: { selectedId: ProfileId | null; onSelect: (id: ProfileId) => void }) {
-  const selected = selectedId ? PROFILES.find((p) => p.id === selectedId) ?? null : null;
-  const sc = selected ? strategicScore(selected) : 0; // vertical
-  const we = selected ? workEnvScore(selected) : 0; // horizontal
-  const left = ((we - 1) / 4) * 100;
-  const rawTop = (1 - (sc - 1) / 4) * 100;
-  // Keep the dot clear of whichever cell's own header it lands in — clamp its position
-  // within its half of the grid so it never sits flush against a row boundary.
-  const rowStart = rawTop < 50 ? 0 : 50;
-  const top = rowStart + Math.min(42, Math.max(18, rawTop - rowStart));
-
   const cells: ProfileId[] = ['disconnected-antenna', 'systematic-innovator', 'sitting-duck', 'island-of-creativity'];
 
   return (
@@ -128,7 +119,7 @@ function MatrixSelector({ selectedId, onSelect }: { selectedId: ProfileId | null
 
         {/* Plot — each quadrant is a clickable profile */}
         <div className="relative flex-1">
-          <div className="grid grid-cols-2 grid-rows-2 gap-2" style={{ aspectRatio: '1 / 1' }}>
+          <div className="grid grid-cols-2 grid-rows-2 gap-2 sm:aspect-square">
             {cells.map((id) => {
               const p = PROFILES.find((x) => x.id === id)!;
               const Icon = PROFILE_ICON[id];
@@ -139,7 +130,7 @@ function MatrixSelector({ selectedId, onSelect }: { selectedId: ProfileId | null
                   key={id}
                   type="button"
                   onClick={() => onSelect(id)}
-                  className={`relative rounded-xl p-3 sm:p-4 flex flex-col items-start text-left transition-all duration-150 hover:-translate-y-0.5 ${dimmed ? 'opacity-70 blur-[1px] hover:opacity-100 hover:blur-none' : ''}`}
+                  className={`relative rounded-xl p-3 sm:p-5 min-h-[150px] flex flex-col items-start text-left transition-all duration-150 hover:-translate-y-0.5 ${dimmed ? 'opacity-70 blur-[1px] hover:opacity-100 hover:blur-none' : ''}`}
                   style={{ backgroundColor: hexA(p.color, active ? 0.22 : 0.07), border: active ? `2px solid ${p.color}` : '1px solid #E2E8F0', boxShadow: active ? `0 0 0 3px ${hexA(p.color, 0.18)}` : 'none' }}
                 >
                   <div className="flex items-center gap-1.5 mb-1.5">
@@ -147,17 +138,16 @@ function MatrixSelector({ selectedId, onSelect }: { selectedId: ProfileId | null
                     <span className="text-[12.5px] font-bold leading-tight" style={{ color: active ? DARK : '#2D3748' }}>{p.name}</span>
                   </div>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.04em] leading-[1.35]" style={{ color: '#A0AEC0' }}>{p.quadrantTag}</span>
+                  {active && (
+                    <div className="mt-3 sm:mt-4">
+                      <p className="text-[13px] sm:text-[14.5px] font-semibold text-[#1A202C] leading-[1.4] mb-1.5">&ldquo;{p.results.output.headline}&rdquo;</p>
+                      <p className="text-[12px] sm:text-[13px] text-[#4A5568] leading-[1.55]">{p.summary}</p>
+                    </div>
+                  )}
                 </button>
               );
             })}
           </div>
-
-          {/* Plotted dot for the selected profile */}
-          {selected && (
-            <div className="absolute pointer-events-none z-20" style={{ left: `${left}%`, top: `${top}%`, transform: 'translate(-50%,-50%)', transition: 'all 0.6s ease' }}>
-              <span className="block w-4 h-4 rounded-full" style={{ backgroundColor: selected.color, border: '2.5px solid #FFFFFF', boxShadow: `0 0 0 4px ${hexA(selected.color, 0.25)}` }} />
-            </div>
-          )}
 
           {/* Overlay inviting a click, sat over the blurred quadrants — the buttons underneath stay clickable */}
           {!selectedId && (
@@ -167,7 +157,7 @@ function MatrixSelector({ selectedId, onSelect }: { selectedId: ProfileId | null
                   <Compass size={17} style={{ color: ACCENT }} />
                 </div>
                 <p className="text-[13.5px] font-bold text-[#1A202C] leading-tight">Pick a quadrant to begin</p>
-                <p className="text-[11.5px] text-[#718096] mt-1 leading-[1.4] max-w-[190px]">See the persona and readiness picture for each one</p>
+                <p className="text-[11.5px] text-[#718096] mt-1 leading-[1.4] max-w-[190px]">Click one to see what that position means</p>
               </div>
             </div>
           )}
@@ -184,58 +174,159 @@ function MatrixSelector({ selectedId, onSelect }: { selectedId: ProfileId | null
   );
 }
 
-/* Qualitative band for the comparison meter — easy to scan across profiles. Colour is semantic
-   (weak/mixed/strong), independent of the profile's own accent colour used elsewhere on the tile. */
-const band = (v: number) =>
-  v <= 2 ? { label: 'Weak', color: '#D97B4A' } : v === 3 ? { label: 'Mixed', color: '#C4A934' } : { label: 'Strong', color: '#38A169' };
 
-/* ---------- compact axis-score tile for the result-card header, tinted to the selected profile's colour ---------- */
-const StatTile: React.FC<{ label: string; value: number; accent: string }> = ({ label, value, accent }) => {
-  const b = band(value);
+/* ============================================================================
+   How the scoring works — dimensions → two axis scores → matrix placement.
+   Mirrors the real engine in data/innovationReadinessPersonas.ts (computeAxisScores,
+   quadrantForScores). Keep the two in sync if the scoring rules change.
+   ============================================================================ */
+const SC_ACCENT = '#2B4C7E';
+const WE_ACCENT = '#2C9A94';
+
+const AXES: { title: string; accent: string; icon: LucideIcon; question: string; sources: string[]; measures: string[] }[] = [
+  {
+    title: 'Strategic Context',
+    accent: SC_ACCENT,
+    icon: Compass,
+    question: 'Is there a clear, communicated reason to use AI, and the rules to do it safely?',
+    sources: ['Organisational Motivation', 'Governance questions from Management Practices'],
+    measures: ['AI strategy definition and leadership vision', 'Whether that vision reaches every level', 'Alignment of AI with business priorities', 'Data and AI governance, and risk balance'],
+  },
+  {
+    title: 'Work Environment',
+    accent: WE_ACCENT,
+    icon: FlaskConical,
+    question: 'Can people actually try, test and scale AI ideas in their day-to-day work?',
+    sources: ['Management Practices', 'Resources & Teamwork'],
+    measures: ['Experimentation mechanisms (sandboxes, pilots)', 'Open information flow and networks', 'Time, budget, skills and tools', 'Diverse, high-trust teams'],
+  },
+];
+
+const SCORING_STEPS: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: Users, title: 'Answer', body: 'Each statement is rated from 1 (strongly disagree) to 5 (strongly agree). "Not applicable" is always allowed and never counts against you.' },
+  { icon: Layers, title: 'Average', body: 'Answers are averaged within each category, every question weighted equally, so no single question can swing the result.' },
+  { icon: Target, title: 'Combine', body: 'Category averages roll up into two scores: Strategic Context and Work Environment, each on the same 1–5 scale.' },
+  { icon: LayoutGrid, title: 'Place', body: 'The scale midpoint (3.0) splits each axis. Where your two scores land decides which of the four quadrants you sit in.' },
+];
+
+/* One factor: title + main question always visible; "what it measures" and sources behind a toggle */
+const AxisCard: React.FC<{ axis: (typeof AXES)[number] }> = ({ axis: a }) => {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-lg p-2.5" style={{ backgroundColor: hexA(accent, 0.07), border: `1px solid ${hexA(accent, 0.22)}` }}>
-      <p className="text-[10px] uppercase tracking-[0.05em] text-[#A0AEC0] font-semibold">{label}</p>
-      <div className="flex items-baseline gap-1 mt-1">
-        <span className="text-[18px] font-bold" style={{ color: accent }}>{value.toFixed(1)}</span>
-        <span className="text-[11px] text-[#A0AEC0]">/ 5</span>
-      </div>
-      <p className="text-[11px] font-bold mt-0.5" style={{ color: b.color }}>{b.label}</p>
+    <div className="rounded-xl p-4" style={{ backgroundColor: hexA(a.accent, 0.05), border: `1px solid ${hexA(a.accent, 0.25)}` }}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="w-full flex items-start gap-2.5 text-left">
+        <span className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center" style={{ backgroundColor: hexA(a.accent, 0.14) }}>
+          <a.icon size={17} style={{ color: a.accent }} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-[15px] font-bold text-[#1A202C] leading-tight">{a.title}</span>
+          <span className="block text-[13px] text-[#2D3748] font-medium leading-[1.5] mt-1">{a.question}</span>
+        </span>
+        <span className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center" style={{ backgroundColor: hexA(a.accent, open ? 0.18 : 0.1) }}>
+          <ChevronDown size={14} style={{ color: a.accent, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+        </span>
+      </button>
+      {open && (
+        <div className="mt-4 pl-[46px]">
+          <p className="text-[10px] font-bold uppercase tracking-[0.06em] mb-1.5" style={{ color: a.accent }}>What it measures</p>
+          <ul className="space-y-1 mb-3">
+            {a.measures.map((m) => (
+              <li key={m} className="text-[12.5px] text-[#4A5568] leading-[1.45] flex items-start gap-1.5">
+                <span className="w-1 h-1 rounded-full shrink-0 mt-[7px]" style={{ backgroundColor: a.accent }} />
+                <span>{m}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="pt-3" style={{ borderTop: `1px dashed ${hexA(a.accent, 0.3)}` }}>
+            <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#A0AEC0] mb-1.5">Built from</p>
+            <div className="flex flex-wrap gap-1.5">
+              {a.sources.map((s) => (
+                <span key={s} className="text-[11px] font-medium rounded-full px-2.5 py-1" style={{ backgroundColor: '#FFFFFF', border: `1px solid ${hexA(a.accent, 0.3)}`, color: '#2D3748' }}>{s}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
+/* Top of Phase 1: the two axes the whole survey rolls up into */
+const TwoFactors: React.FC = () => (
+  <div className="rounded-2xl p-5 sm:p-6 mb-8" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+    <h3 className="text-[18px] md:text-[20px] font-bold text-[#1A202C] mb-2">Two factors drive AI readiness</h3>
+    <p className="text-[14px] text-[#4A5568] leading-[1.6] max-w-[760px] mb-6">
+      Every scored question feeds one of two axes. Strategic Context asks whether the organisation knows where it is going with AI. Work Environment asks whether its people can actually get there. You need both: one without the other is where most AI programmes stall.
+    </p>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+      {AXES.map((a) => (
+        <AxisCard key={a.title} axis={a} />
+      ))}
+    </div>
+
+    <p className="flex items-start gap-2 text-[12.5px] text-[#718096] leading-[1.55] mt-4">
+      <Eye size={14} className="shrink-0 mt-[3px]" style={{ color: '#A0AEC0' }} />
+      <span>
+        <span className="font-semibold text-[#4A5568]">Not plotted on the matrix:</span> AI Literacy &amp; Perceptions is reported alongside as its own score, and Demographics is used to compare groups.
+      </span>
+    </p>
+  </div>
+);
+
+/* Below the pillars + matrix: how answers turn into a quadrant */
+const ScoringExplainer: React.FC = () => (
+  <div className="rounded-2xl p-5 sm:p-6 mt-8" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+    <h3 className="text-[18px] md:text-[20px] font-bold text-[#1A202C] mb-4">How the scoring works</h3>
+
+    {/* Four steps from answer to quadrant */}
+    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mb-3">From answers to a quadrant</p>
+    <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {SCORING_STEPS.map((s, i) => (
+        <li key={s.title} className="rounded-xl p-4" style={{ backgroundColor: '#F7FAFC', border: '1px solid #E2E8F0' }}>
+          <div className="flex items-center gap-2 mb-2">
+            <span className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold text-white" style={{ backgroundColor: DARK }}>{i + 1}</span>
+            <s.icon size={15} style={{ color: ACCENT }} />
+            <p className="text-[14px] font-bold text-[#1A202C]">{s.title}</p>
+          </div>
+          <p className="text-[12.5px] text-[#4A5568] leading-[1.55]">{s.body}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+);
+
 /* ---------- collapsed-by-default survey-category card, Phase 1 left column ---------- */
-const SurveySectionCard: React.FC<{ title: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }> = ({ title, icon: Icon, description, why, insights }) => {
+const SurveySectionCard: React.FC<{ title: string; color: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }> = ({ title, color, icon: Icon, description, why, insights }) => {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-xl p-4 relative" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+    <div className="rounded-xl p-4 relative h-full" style={{ backgroundColor: hexA(color, 0.06), border: `1px solid ${hexA(color, 0.28)}`, borderTop: `3px solid ${color}` }}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Hide why we ask this' : 'See why we ask this'}
         title={open ? 'Hide why we ask this' : 'See why we ask this'}
         className="absolute top-3.5 right-3.5 w-6 h-6 rounded-full flex items-center justify-center transition-colors"
-        style={{ backgroundColor: hexA(ACCENT, open ? 0.16 : 0.08) }}
+        style={{ backgroundColor: hexA(color, open ? 0.16 : 0.08) }}
       >
-        <ChevronDown size={14} style={{ color: ACCENT, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+        <ChevronDown size={14} style={{ color: color, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
       </button>
-      <div className="flex items-start gap-3 pr-8 cursor-pointer" onClick={() => setOpen((o) => !o)}>
-        <span className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center" style={{ backgroundColor: hexA(ACCENT, 0.1) }}>
-          <Icon size={17} style={{ color: ACCENT }} />
+      {/* Stacked layout so it reads well as one of five narrow columns */}
+      <div className="cursor-pointer" onClick={() => setOpen((o) => !o)}>
+        <span className="w-9 h-9 rounded-lg flex items-center justify-center mb-2.5" style={{ backgroundColor: hexA(color, 0.1) }}>
+          <Icon size={17} style={{ color: color }} />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[14.5px] font-bold text-[#1A202C]">{title}</p>
-          <p className="text-[13px] text-[#718096] leading-[1.5] mt-1">{description}</p>
-        </div>
+        <p className="text-[14.5px] font-bold text-[#1A202C] leading-tight pr-6">{title}</p>
+        <p className="text-[13px] text-[#718096] leading-[1.5] mt-1.5">{description}</p>
       </div>
       {open && (
-        <div className="pl-12 mt-3">
+        <div className="mt-3 pt-3" style={{ borderTop: '1px solid #EDF2F7' }}>
           <p className="text-[12.5px] text-[#4A5568] leading-[1.6] mb-3">{why}</p>
           <div className="flex flex-wrap gap-2">
             {insights.map((pt, i) => (
-              <div key={i} className="flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1.5" style={{ backgroundColor: hexA(ACCENT, 0.06), border: `1px solid ${hexA(ACCENT, 0.18)}` }}>
-                <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: hexA(ACCENT, 0.14) }}>
-                  <pt.icon size={11} style={{ color: ACCENT }} />
+              <div key={i} className="flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1.5" style={{ backgroundColor: hexA(color, 0.06), border: `1px solid ${hexA(color, 0.18)}` }}>
+                <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: hexA(color, 0.14) }}>
+                  <pt.icon size={11} style={{ color: color }} />
                 </span>
                 <span className="text-[11.5px] font-medium text-[#2D3748]">{pt.label}</span>
               </div>
@@ -246,41 +337,6 @@ const SurveySectionCard: React.FC<{ title: string; icon: LucideIcon; description
     </div>
   );
 };
-
-/* ---------- compact tile for the full-width persona snapshot: 4 traits + 1 perception, one row ---------- */
-/* Renders "**word**" spans as a bold highlight in the tile's accent colour, rest as plain text */
-const renderHighlighted = (text: string, accent: string) =>
-  text.split(/\*\*(.+?)\*\*/g).map((part, i) =>
-    i % 2 === 1 ? <span key={i} className="font-bold" style={{ color: accent }}>{part}</span> : <React.Fragment key={i}>{part}</React.Fragment>
-  );
-
-const TraitTile: React.FC<{ icon: LucideIcon; label: string; bullets: string[]; accent: string; dashed?: boolean; badge?: { label: string; color: string } }> = ({ icon: Icon, label, bullets, accent, dashed, badge }) => (
-  <div className="rounded-lg p-3" style={{ backgroundColor: hexA(accent, dashed ? 0.05 : 0.07), border: dashed ? `1.5px dashed ${hexA(accent, 0.4)}` : `1px solid ${hexA(accent, 0.22)}` }}>
-    <div className="flex items-center gap-2 mb-1.5">
-      <span className="w-6 h-6 rounded-md shrink-0 flex items-center justify-center" style={{ backgroundColor: hexA(accent, 0.12) }}>
-        <Icon size={13} style={{ color: accent }} />
-      </span>
-      <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-[#A0AEC0] flex-1 leading-tight">{label}</p>
-      {badge && <span className="text-[9.5px] font-bold shrink-0" style={{ color: badge.color }}>{badge.label}</span>}
-    </div>
-    <ul className="space-y-1">
-      {bullets.map((b, i) => (
-        <li key={i} className="text-[12px] text-[#4A5568] leading-[1.4] flex items-start gap-1.5">
-          <span className="w-1 h-1 rounded-full shrink-0 mt-[6px]" style={{ backgroundColor: accent }} />
-          <span>{renderHighlighted(b, accent)}</span>
-        </li>
-      ))}
-    </ul>
-  </div>
-);
-
-/* The four quadrant-defining dimensions — same labels for every profile, values differ */
-const TRAIT_FIELDS: { key: keyof ProfileTraits; label: string; Icon: LucideIcon }[] = [
-  { key: 'strategy', label: 'AI strategy', Icon: Compass },
-  { key: 'experimentation', label: 'Experimentation', Icon: FlaskConical },
-  { key: 'governance', label: 'Governance & data', Icon: Shield },
-  { key: 'adoption', label: 'Where AI shows up', Icon: Network },
-];
 
 /* ============================================================================
    Per-persona evidence callout — one verified, independently-sourced statistic
@@ -381,7 +437,6 @@ export const ReadinessAssessment: React.FC = () => {
   };
 
   const evidenceAccent = EVIDENCE_ACCENT[displayProfile.id];
-  const perceptionBand = band(displayProfile.perception.score);
 
   return (
     <div className="min-h-screen bg-white pt-24 pb-16">
@@ -450,61 +505,27 @@ export const ReadinessAssessment: React.FC = () => {
           </div>
           <p className="text-[14px] text-[#718096] max-w-[760px] mb-7 leading-[1.6]">{PHASE1_WHY}</p>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
-            {/* Left: what we ask, collapsed by default */}
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mb-3">What we ask</p>
-              <div className="space-y-3">
-                {SURVEY_CATEGORIES.map((cat) => (
-                  <SurveySectionCard key={cat.id} title={cat.title} icon={cat.icon} description={cat.description} why={cat.why} insights={cat.insights} />
-                ))}
-              </div>
-            </div>
+          <TwoFactors />
 
-            {/* Right: where it places you — the overlay inside the matrix invites the click, no extra copy needed */}
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mb-3">Where it places you</p>
-              <MatrixSelector selectedId={selectedId} onSelect={setSelectedId} />
-            </div>
+          {/* The five dimensions, one row across the page, collapsed by default */}
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mb-3">What we ask</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-stretch mb-10">
+            {SURVEY_CATEGORIES.map((cat) => (
+              <SurveySectionCard key={cat.id} title={cat.title} color={cat.color} icon={cat.icon} description={cat.description} why={cat.why} insights={cat.insights} />
+            ))}
           </div>
 
-          {/* Full-width persona snapshot, once a quadrant is picked */}
-          {!isPlaceholder && (
-            <div className="rounded-2xl p-5 sm:p-6 mt-8" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
-              <div className="flex flex-col md:flex-row md:items-start gap-5 md:gap-8">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <span className="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center" style={{ backgroundColor: `${displayProfile.color}22` }}>
-                      {React.createElement(PROFILE_ICON[displayProfile.id], { size: 20, style: { color: displayProfile.color } })}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[17px] font-bold text-[#1A202C] leading-tight">{displayProfile.name}</p>
-                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#A0AEC0]">{displayProfile.quadrantTag}</p>
-                    </div>
-                  </div>
-                  <p className="text-[15px] font-semibold text-[#1A202C] leading-[1.4] mb-2">&ldquo;{displayProfile.results.output.headline}&rdquo;</p>
-                  <p className="text-[13.5px] text-[#4A5568] leading-[1.55]">{displayProfile.summary}</p>
-                </div>
-                <div className="grid grid-cols-3 gap-2 md:w-[300px] shrink-0">
-                  <StatTile label="Strategic" value={strategicScore(displayProfile)} accent={displayProfile.color} />
-                  <StatTile label="Work env." value={workEnvScore(displayProfile)} accent={displayProfile.color} />
-                  <StatTile label="Overall" value={overallScore(displayProfile)} accent={displayProfile.color} />
-                </div>
-              </div>
+          {/* Matrix, centred — clicking a quadrant reveals its definition inside the box */}
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mb-3 text-center">Where it places you</p>
+          <div className="max-w-[580px] mx-auto">
+            <MatrixSelector selectedId={selectedId} onSelect={setSelectedId} />
+          </div>
 
-              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#A0AEC0] mt-6 mb-2.5">What this profile looks like</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                {TRAIT_FIELDS.map(({ key, label, Icon }) => (
-                  <TraitTile key={key} icon={Icon} label={label} bullets={displayProfile.traits[key]} accent={displayProfile.color} />
-                ))}
-                <TraitTile icon={Users} label="AI Perceptions" bullets={displayProfile.perception.insight} accent={displayProfile.color} dashed badge={{ label: perceptionBand.label, color: perceptionBand.color }} />
-              </div>
-            </div>
-          )}
+          <ScoringExplainer />
 
           {/* Trust line */}
           <p className="text-[12px] text-[#A0AEC0] leading-[1.6] mt-7 pt-5 text-center" style={{ borderTop: '1px solid #E2E8F0' }}>
-            Answers are analysed in aggregate, typically across 50&ndash;100 respondents, and always paired with follow-up interviews. It's a starting point, not a verdict.
+            Answers are analysed in aggregate, typically across 50&ndash;100 respondents, and paired with interviews.
           </p>
         </div>
 
@@ -512,8 +533,11 @@ export const ReadinessAssessment: React.FC = () => {
         <div className="rounded-2xl p-6 md:p-8 mb-4" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
           <div className="flex items-center gap-3 mb-2">
             <PhaseBadge n={2} />
-            <h2 className="text-[20px] md:text-[24px] font-bold text-[#1A202C]">Your roadmap</h2>
+            <h2 className="text-[20px] md:text-[24px] font-bold text-[#1A202C]">Your tailored AI roadmap</h2>
           </div>
+          <p className="text-[14px] text-[#718096] max-w-[760px] leading-[1.6]">
+            We use the data and results from your AI Readiness Assessment to build a roadmap tailored to your organisation, helping your teams adopt AI in ways that directly support your business objectives.
+          </p>
 
           {isPlaceholder ? (
             <div className="rounded-2xl flex flex-col items-center justify-center text-center px-6 py-14 mt-5" style={{ backgroundColor: '#F7FAFC', border: `1.5px dashed ${PALE_BORDER}` }}>
@@ -522,9 +546,7 @@ export const ReadinessAssessment: React.FC = () => {
             </div>
           ) : (
             <>
-              <p className="text-[14px] text-[#4A5568] leading-[1.6] mt-1 mb-6 max-w-[760px]">{displayProfile.results.decisions.rationale}</p>
-
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mb-3">Where OXYGY can help</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mt-6 mb-3">Roadmap suggestion</p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {displayProfile.results.offerings.map((o) => (
                   <OfferingCard key={o.title} offering={o} accent={displayProfile.color} />
