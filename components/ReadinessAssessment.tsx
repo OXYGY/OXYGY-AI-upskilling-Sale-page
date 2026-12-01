@@ -418,6 +418,31 @@ const OfferingCard: React.FC<{ offering: Offering; accent: string }> = ({ offeri
 };
 
 /* Small "Phase N" eyebrow badge, consistent across both phase blocks */
+/* ---------- Phase 2: what the report contains, so the roadmap reads as one part of it ---------- */
+const REPORT_CONTENTS: { icon: LucideIcon; title: string; description: string }[] = [
+  { icon: LayoutGrid, title: 'Readiness scores', description: 'Where you stand across the five survey domains.' },
+  { icon: Layers, title: 'Team-by-team view', description: 'Results split by function, e.g. operations vs sales.' },
+  { icon: Users, title: 'Stakeholder insights', description: 'Findings from leadership and key stakeholder interviews.' },
+  { icon: Compass, title: 'Roadmap & guardrails', description: 'Tailored next steps, and what not to do right now.' },
+];
+
+const ReportContents: React.FC = () => (
+  <>
+    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mt-6 mb-3">What's in your report</p>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {REPORT_CONTENTS.map(({ icon: Icon, title, description }) => (
+        <div key={title} className="rounded-xl p-4" style={{ backgroundColor: '#F7FAFC', border: '1px solid #E2E8F0' }}>
+          <div className="w-8 h-8 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: '#EAF0F8' }}>
+            <Icon size={16} style={{ color: DARK }} />
+          </div>
+          <p className="text-[14px] font-bold text-[#1A202C] mb-1">{title}</p>
+          <p className="text-[12.5px] text-[#718096] leading-[1.5]">{description}</p>
+        </div>
+      ))}
+    </div>
+  </>
+);
+
 const PhaseBadge: React.FC<{ n: 1 | 2 }> = ({ n }) => (
   <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] px-2.5 py-1 rounded-full shrink-0" style={{ backgroundColor: '#EAF0F8', color: DARK, border: `1px solid ${PALE_BORDER}` }}>
     Phase {n}
@@ -529,15 +554,20 @@ export const ReadinessAssessment: React.FC = () => {
           </p>
         </div>
 
-        {/* ============ PHASE 2 — YOUR ROADMAP ============ */}
+        {/* ============ PHASE 2 — YOUR OUTPUTS ============ */}
         <div className="rounded-2xl p-6 md:p-8 mb-4" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
           <div className="flex items-center gap-3 mb-2">
             <PhaseBadge n={2} />
-            <h2 className="text-[20px] md:text-[24px] font-bold text-[#1A202C]">Your tailored AI roadmap</h2>
+            <h2 className="text-[20px] md:text-[24px] font-bold text-[#1A202C]">Your outputs</h2>
           </div>
           <p className="text-[14px] text-[#718096] max-w-[760px] leading-[1.6]">
-            We use the data and results from your AI Readiness Assessment to build a roadmap tailored to your organisation, helping your teams adopt AI in ways that directly support your business objectives.
+            You receive a report built on your organisation's data from the AI Readiness Assessment, including a tailored roadmap that helps your teams adopt AI in ways that directly support your business objectives.
           </p>
+          <p className="text-[14px] text-[#718096] max-w-[760px] leading-[1.6] mt-3">
+            Alongside the survey, the process includes interviews with your leadership and key stakeholders, so the report reflects both the data and the people driving your AI agenda.
+          </p>
+
+          <ReportContents />
 
           {isPlaceholder ? (
             <div className="rounded-2xl flex flex-col items-center justify-center text-center px-6 py-14 mt-5" style={{ backgroundColor: '#F7FAFC', border: `1.5px dashed ${PALE_BORDER}` }}>
@@ -546,7 +576,7 @@ export const ReadinessAssessment: React.FC = () => {
             </div>
           ) : (
             <>
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mt-6 mb-3">Roadmap suggestion</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mt-8 mb-3">Sample roadmap</p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {displayProfile.results.offerings.map((o) => (
                   <OfferingCard key={o.title} offering={o} accent={displayProfile.color} />
