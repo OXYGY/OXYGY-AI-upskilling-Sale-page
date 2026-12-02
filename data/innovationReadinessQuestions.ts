@@ -49,8 +49,11 @@ export const SURVEY_CATEGORY_LABELS: Record<SurveyCategoryId, string> = {
 
 export const LIKERT_LABELS = ['Strongly Disagree', 'Somewhat Disagree', 'Neutral', 'Somewhat Agree', 'Strongly Agree'];
 
-/** A single answer: 1–5 for likert, null for Not Applicable, a string for single_select/open_text,
- * or a tool→rating map for likert_multi. */
+/** Stored answer for "I don't know". A string, so scoring (numbers only) excludes it, same as N/A. */
+export const DONT_KNOW = 'dont_know';
+
+/** A single answer: 1–5 for likert, null for Not Applicable, DONT_KNOW for "I don't know",
+ * a string for single_select/open_text, or a tool→rating map for likert_multi. */
 export type AnswerValue = number | null | string | Record<string, number | null> | undefined;
 export type SurveyAnswers = Record<string, AnswerValue>;
 
@@ -67,6 +70,9 @@ export interface SurveyQuestion {
   scored: boolean;
   /** likert/likert_multi only — Not Applicable is always offered and always excluded from scoring. */
   allowNotApplicable?: boolean;
+  /** likert only — also offer "I don't know", for organisation-level facts a respondent may not
+   * be in a position to judge. Excluded from scoring, like N/A. */
+  allowDontKnow?: boolean;
   /** open_text follow-ups that only appear after a specific answer elsewhere in the category. */
   conditionalOn?: string;
   /** GUESS (see file header, point 2): Likert value on `conditionalOn` that reveals this question. */
@@ -100,27 +106,35 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "Your people manager effectively communicates the organisation's AI vision to their teams" },
   { id: 'om_vision_shared', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: 'The AI vision is understood and shared at all levels of your organisation' },
   { id: 'om_priorities_communicated', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has communicated how AI contributes to achieving business priorities' },
-  { id: 'om_risk_management', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation actively manages risks around unofficial or ungoverned AI use' },
+  { id: 'om_risk_management', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation actively manages risks around unofficial or ungoverned AI use' },
+  // Added after the 2 Dec review with Edoardo (goals, budget, tools, data, data governance).
+  // Draft wording — tools / data / data-governance items pending Yuji's review.
+  { id: 'om_measurable_goals', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has clear, measurable AI goals and success measures tied to its strategic priorities' },
+  { id: 'om_ai_budgeting', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "AI is factored into your organisation's budgeting and planning process" },
+  { id: 'om_tool_clarity', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Leadership has made clear which AI tools employees should use' },
+  { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has the data AI tools need, and it is accessible rather than scattered across systems' },
+  { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'It is clear who is responsible for data, and which data can and cannot be used with AI' },
 
   // ---------------- Management Practices (→ Work Environment axis; governance subset also → Strategic Context) ----------------
   { id: 'mp_communication_flow', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has an open and active communication flow for sharing information and ideas' },
-  { id: 'mp_experimentation_space', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has a dedicated space or mechanism for experimenting with AI-enabled ideas (e.g. innovation challenges, sandboxes, pilot programmes)' },
+  { id: 'mp_experimentation_space', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has a dedicated space or mechanism for experimenting with AI-enabled ideas (e.g. innovation challenges, sandboxes, pilot programmes)' },
   { id: 'mp_experimentation_describe', category: 'managementPractices', type: 'open_text', scored: false, conditionalOn: 'mp_experimentation_space', conditionalMinValue: 4, label: 'If yes, please describe the initiative' },
-  { id: 'mp_risk_balance', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation takes a balanced approach to AI risk and innovation — neither blocking innovation nor allowing unchecked experimentation' },
-  { id: 'mp_governance_recognition', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has dedicated governance to recognise and reward innovation and AI-related contributions in a transparent, fair, and agile manner' },
-  { id: 'mp_networks', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation actively develops internal and external networks to drive AI innovation' },
+  { id: 'mp_risk_balance', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "Your organisation encourages people to try AI, while keeping clear limits on how it's used" },
+  { id: 'mp_governance_recognition', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has dedicated governance to recognise and reward innovation and AI-related contributions in a transparent, fair, and agile manner' },
+  { id: 'mp_networks', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation actively develops internal and external networks to drive AI innovation' },
+  { id: 'mp_approval_speed', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'New ideas get a decision quickly, without long approval chains' },
 
   // ---------------- Resources & Teamwork (→ Work Environment axis) ----------------
   { id: 'rt_time', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation allows sufficient time to explore and develop new ideas' },
   { id: 'rt_right_people', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has the right people with the right competencies to support AI adoption' },
-  { id: 'rt_budget', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has allocated dedicated resources or budget specifically for AI initiatives' },
+  { id: 'rt_budget', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has allocated dedicated resources or budget specifically for AI initiatives' },
   { id: 'rt_upskilling_opportunities', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation provides ongoing opportunities to develop your AI skills' },
   { id: 'rt_upskilling_quality', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'AI upskilling is effective, customised, and hands-on' },
   { id: 'rt_team_diversity', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are set up to maximise diversity in terms of competencies, experiences, and knowledge' },
-  { id: 'rt_trust', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'There is a high level of interpersonal trust and openness to share ideas within teams' },
+  { id: 'rt_trust', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'There is a high level of interpersonal trust and openness to share ideas within teams and with management' },
   { id: 'rt_team_idea_generation', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are effective at generating and developing new ideas together' },
   // GUESS (see file header, point 3): placeholder rating targets — source gives no fixed tool list.
-  { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'likert_multi', scored: true, label: 'I am satisfied with the AI tools available to me', multiItems: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Other internal tool'] },
+  { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'likert_multi', scored: true, allowNotApplicable: true, label: 'I am satisfied with the AI tools available to me', multiItems: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Other internal tool'] },
 ];
 
 /** Inferred "governance" subset of Management Practices that also feeds Strategic Context (see file header, point 1). */

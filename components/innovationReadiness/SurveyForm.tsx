@@ -104,6 +104,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
               label: q.label,
               value: answers[q.id],
               allowNotApplicable: q.allowNotApplicable,
+              allowDontKnow: q.allowDontKnow,
             }));
             return <LikertTable key={group.questions[0].id} rows={rows} onChange={setAnswer} />;
           }

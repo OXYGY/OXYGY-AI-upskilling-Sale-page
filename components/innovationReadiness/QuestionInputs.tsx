@@ -1,5 +1,5 @@
 import React from 'react';
-import { LIKERT_LABELS, AnswerValue } from '../../data/innovationReadinessQuestions';
+import { LIKERT_LABELS, AnswerValue, DONT_KNOW } from '../../data/innovationReadinessQuestions';
 
 const ACCENT = '#2B4C7E';
 const DARK = '#1E3A5F';
@@ -29,6 +29,7 @@ export interface LikertTableRow {
   label: string;
   value: AnswerValue;
   allowNotApplicable?: boolean;
+  allowDontKnow?: boolean;
 }
 
 interface LikertTableProps {
@@ -40,11 +41,29 @@ interface LikertTableProps {
  * once in the header instead of repeating under every question. */
 export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
   const showNA = rows.some((r) => r.allowNotApplicable);
+  const showDK = rows.some((r) => r.allowDontKnow);
+
+  /** Shared style for the N/A and "I don't know" round buttons. */
+  const optionButton = (row: LikertTableRow, value: AnswerValue, ariaLabel: string, content: React.ReactNode, active: boolean) => (
+    <button
+      type="button"
+      onClick={() => onChange(row.id, value)}
+      aria-label={`${row.label}: ${ariaLabel}`}
+      className="w-10 h-10 rounded-full mx-auto flex items-center justify-center text-[12px] font-bold transition-all"
+      style={{
+        backgroundColor: active ? ACCENT : '#F7FAFC',
+        border: active ? `1.5px solid ${ACCENT}` : '1px solid #E2E8F0',
+        color: active ? '#FFFFFF' : '#A0AEC0',
+      }}
+    >
+      {content}
+    </button>
+  );
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF' }}>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse" style={{ minWidth: showNA ? 960 : 840 }}>
+        <table className="w-full border-collapse" style={{ minWidth: 840 + (showNA ? 120 : 0) + (showDK ? 100 : 0) }}>
           <thead>
             <tr style={{ backgroundColor: '#F7FAFC' }}>
               <th className="text-left px-5 py-5" />
@@ -56,6 +75,11 @@ export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
               {showNA && (
                 <th className="px-2 py-5 text-center align-bottom" style={{ width: 78 }}>
                   <span className="block text-[14px] font-bold uppercase text-[#A0AEC0]">N/A</span>
+                </th>
+              )}
+              {showDK && (
+                <th className="px-2 py-5 text-center align-bottom" style={{ width: 96 }}>
+                  <span className="block text-[13px] font-semibold text-[#A0AEC0] leading-[1.35]">I don&rsquo;t know</span>
                 </th>
               )}
             </tr>
@@ -88,21 +112,12 @@ export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
                 })}
                 {showNA && (
                   <td className="text-center align-middle">
-                    {row.allowNotApplicable && (
-                      <button
-                        type="button"
-                        onClick={() => onChange(row.id, null)}
-                        aria-label={`${row.label}: Not Applicable`}
-                        className="w-10 h-10 rounded-full mx-auto flex items-center justify-center text-[12px] font-bold transition-all"
-                        style={{
-                          backgroundColor: row.value === null ? ACCENT : '#F7FAFC',
-                          border: row.value === null ? `1.5px solid ${ACCENT}` : '1px solid #E2E8F0',
-                          color: row.value === null ? '#FFFFFF' : '#A0AEC0',
-                        }}
-                      >
-                        &ndash;
-                      </button>
-                    )}
+                    {row.allowNotApplicable && optionButton(row, null, 'Not Applicable', <>&ndash;</>, row.value === null)}
+                  </td>
+                )}
+                {showDK && (
+                  <td className="text-center align-middle">
+                    {row.allowDontKnow && optionButton(row, DONT_KNOW, "I don't know", '?', row.value === DONT_KNOW)}
                   </td>
                 )}
               </tr>
