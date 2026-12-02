@@ -358,13 +358,13 @@ const SurveySectionCard: React.FC<{ title: string; color: string; icon: LucideIc
             two and doesn't resize on toggle; only visibility changes. */}
         <div className="grid mt-2">
           <p style={{ gridArea: '1 / 1' }} className={`text-[13px] text-[#718096] leading-[1.5] ${open ? 'invisible' : ''}`} aria-hidden={open}>{description}</p>
-          <div style={{ gridArea: '1 / 1' }} className={`flex flex-wrap content-start gap-2 ${open ? '' : 'invisible'}`} aria-hidden={!open}>
+          <div style={{ gridArea: '1 / 1' }} className={`flex flex-col items-start gap-1 ${open ? '' : 'invisible'}`} aria-hidden={!open}>
             {insights.map((pt, i) => (
-              <div key={i} className="flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1.5" style={{ backgroundColor: hexA(color, 0.06), border: `1px solid ${hexA(color, 0.18)}` }}>
-                <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: hexA(color, 0.14) }}>
-                  <pt.icon size={11} style={{ color: color }} />
+              <div key={i} className="inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-0.5 max-w-full" style={{ backgroundColor: hexA(color, 0.06), border: `1px solid ${hexA(color, 0.18)}` }}>
+                <span className="w-4 h-4 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: hexA(color, 0.14) }}>
+                  <pt.icon size={10} style={{ color: color }} />
                 </span>
-                <span className="text-[11.5px] font-medium text-[#2D3748]">{pt.label}</span>
+                <span className="text-[11.5px] font-medium text-[#2D3748] leading-[1.35] truncate">{pt.label}</span>
               </div>
             ))}
           </div>
