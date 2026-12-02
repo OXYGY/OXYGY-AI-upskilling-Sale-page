@@ -5,24 +5,28 @@
 //
 // Two things the source JSON left unresolved, flagged here rather than silently decided:
 //
-// 1. `axes.strategic_context` includes "management_practices_governance_subset", but the JSON
-//    never names which management_practices questions count as "governance". Inferred below as
-//    `GOVERNANCE_SUBSET_IDS` = mp_risk_balance + mp_governance_recognition (the two questions that
-//    are actually about governance policy, as opposed to communication/networks/space). Confirm
-//    this with whoever owns the scoring spec before treating axis placement as final.
+// 1. `axes.strategic_context` originally included a "management_practices_governance_subset" that
+//    also fed Work Environment. Per the 2 Dec review, the two governance items (mp_risk_balance,
+//    mp_governance_recognition) now sit in Organisational Motivation and feed Strategic Context
+//    only. Their ids keep the `mp_` prefix so existing saved answers still line up.
 // 2. `mp_experimentation_describe` is "conditional_on": "mp_experimentation_space", but that
 //    trigger question is a 1–5 Likert, not yes/no. Implemented as: the follow-up appears once the
 //    Likert answer is 4 or 5 ("Somewhat agree"/"Strongly agree"). That threshold is a guess.
-// 3. `rt_tool_satisfaction` ("likert_multi") has no defined list of tools to rate — the source
-//    only implies "whatever tools the respondent has access to". A placeholder tool list is used
-//    below; swap for a real one (or a dynamic "which tools do you use" pick-list) when available.
+// 3. `rt_tool_satisfaction` ("tool_usage") has no defined list of tools — the source only implies
+//    "whatever tools the respondent has access to". A placeholder tool list is used below; swap for
+//    a real one (e.g. the client's approved tools) when available. For each tool it captures
+//    frequency of use (stored under `rt_tool_satisfaction_frequency`, context only, not scored) and
+//    satisfaction (stored under `rt_tool_satisfaction`, scored, 1–5 or N/A).
 // 4. `demo_location` is `open_text` in the source with a note "Open field or country/region
 //    dropdown" — implemented as open text since that's the literal type given.
 // 5. The "Supervisory Encouragement" category exists in the source but has zero questions
 //    ("status": "pending" — not yet written). It is intentionally left out of
 //    `SURVEY_CATEGORY_ORDER` so the form doesn't render an empty step; add it once questions exist.
 
-export type QuestionType = 'likert' | 'likert_multi' | 'single_select' | 'open_text';
+export type QuestionType = 'likert' | 'likert_multi' | 'tool_usage' | 'single_select' | 'open_text';
+
+/** Frequency scale for the per-tool usage question. Context only, never scored. */
+export const TOOL_FREQUENCY_OPTIONS = ['Never', 'Rarely', 'Monthly', 'Weekly', 'Daily'];
 
 export type SurveyCategoryId =
   | 'demographics'
@@ -53,8 +57,9 @@ export const LIKERT_LABELS = ['Strongly Disagree', 'Somewhat Disagree', 'Neutral
 export const DONT_KNOW = 'dont_know';
 
 /** A single answer: 1–5 for likert, null for Not Applicable, DONT_KNOW for "I don't know",
- * a string for single_select/open_text, or a tool→rating map for likert_multi. */
-export type AnswerValue = number | null | string | Record<string, number | null> | undefined;
+ * a string for single_select/open_text, or a per-item map for likert_multi / tool_usage
+ * (tool→rating for satisfaction, tool→frequency label for `<id>_frequency`). */
+export type AnswerValue = number | null | string | Record<string, number | string | null> | undefined;
 export type SurveyAnswers = Record<string, AnswerValue>;
 
 export interface SurveyQuestion {
@@ -77,7 +82,7 @@ export interface SurveyQuestion {
   conditionalOn?: string;
   /** GUESS (see file header, point 2): Likert value on `conditionalOn` that reveals this question. */
   conditionalMinValue?: number;
-  /** likert_multi only — placeholder rating targets (see file header, point 3). */
+  /** likert_multi / tool_usage only — placeholder rating targets (see file header, point 3). */
   multiItems?: string[];
 }
 
@@ -114,13 +119,14 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'om_tool_clarity', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Leadership has made clear which AI tools employees should use' },
   { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'The data that employees need to use AI tools is available and accessible' },
   { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has a clear data strategy, including who is responsible for data and which data can and cannot be used with AI' },
+  // Governance items moved from Management Practices (2 Dec review) — Strategic Context only.
+  { id: 'mp_risk_balance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "Your organisation encourages people to try AI tools, while keeping clear limits on how they're used" },
+  { id: 'mp_governance_recognition', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has dedicated governance to recognise and reward innovation and AI-related contributions in a transparent, fair, and agile manner' },
 
-  // ---------------- Management Practices (→ Work Environment axis; governance subset also → Strategic Context) ----------------
+  // ---------------- Management Practices (→ Work Environment axis) ----------------
   { id: 'mp_communication_flow', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has an open and active communication flow for sharing information and ideas' },
   { id: 'mp_experimentation_space', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has a dedicated space or mechanism for experimenting with AI-enabled ideas (e.g. innovation challenges, sandboxes, pilot programmes)' },
   { id: 'mp_experimentation_describe', category: 'managementPractices', type: 'open_text', scored: false, conditionalOn: 'mp_experimentation_space', conditionalMinValue: 4, label: 'If yes, please describe the initiative' },
-  { id: 'mp_risk_balance', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "Your organisation encourages people to try AI tools, while keeping clear limits on how they're used" },
-  { id: 'mp_governance_recognition', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has dedicated governance to recognise and reward innovation and AI-related contributions in a transparent, fair, and agile manner' },
   { id: 'mp_networks', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation actively develops internal and external networks to drive AI innovation' },
   { id: 'mp_approval_speed', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'There is a clear and timely process for approving new approaches and AI tools' },
 
@@ -133,12 +139,10 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'rt_team_diversity', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are set up to maximise diversity in terms of competencies, experiences, and knowledge' },
   { id: 'rt_trust', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'There is a high level of interpersonal trust and openness to share ideas within teams and with management' },
   { id: 'rt_team_idea_generation', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are effective at generating and developing new ideas together' },
-  // GUESS (see file header, point 3): placeholder rating targets — source gives no fixed tool list.
-  { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'likert_multi', scored: true, allowNotApplicable: true, label: 'I am satisfied with the AI tools available to me', multiItems: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Other internal tool'] },
+  // GUESS (see file header, point 3): placeholder tool list — source gives no fixed tool list.
+  { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'tool_usage', scored: true, allowNotApplicable: true, label: 'For each AI tool available to you, how often do you use it, and how satisfied are you with it?', multiItems: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Other internal tool'] },
 ];
 
-/** Inferred "governance" subset of Management Practices that also feeds Strategic Context (see file header, point 1). */
-export const GOVERNANCE_SUBSET_IDS: string[] = ['mp_risk_balance', 'mp_governance_recognition'];
 
 export const questionsForCategory = (category: SurveyCategoryId): SurveyQuestion[] =>
   QUESTION_BANK.filter((q) => q.category === category);

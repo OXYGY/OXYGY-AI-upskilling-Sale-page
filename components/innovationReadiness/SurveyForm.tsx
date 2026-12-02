@@ -6,9 +6,10 @@ import {
   questionsForCategory,
   SurveyAnswers,
   SurveyQuestion,
+  TOOL_FREQUENCY_OPTIONS,
 } from '../../data/innovationReadinessQuestions';
 import { ProgressBar } from './ProgressBar';
-import { LikertTable, LikertMultiQuestion, SingleSelectQuestion, OpenTextQuestion, AnswerValue, LikertTableRow } from './QuestionInputs';
+import { LikertTable, LikertMultiQuestion, ToolUsageQuestion, SingleSelectQuestion, OpenTextQuestion, AnswerValue, LikertTableRow } from './QuestionInputs';
 
 /** Groups consecutive Likert questions into one run, so they can render as a single table with
  * the 1–5 scale labels shown once, instead of one card (and one set of labels) per question. */
@@ -110,6 +111,20 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
           }
 
           const q = group.question;
+          if (q.type === 'tool_usage') {
+            return (
+              <ToolUsageQuestion
+                key={q.id}
+                label={q.label}
+                tools={q.multiItems ?? []}
+                frequencyOptions={TOOL_FREQUENCY_OPTIONS}
+                frequency={answers[`${q.id}_frequency`]}
+                satisfaction={answers[q.id]}
+                onFrequencyChange={(v) => setAnswer(`${q.id}_frequency`, v)}
+                onSatisfactionChange={(v) => setAnswer(q.id, v)}
+              />
+            );
+          }
           if (q.type === 'likert_multi') {
             return (
               <LikertMultiQuestion

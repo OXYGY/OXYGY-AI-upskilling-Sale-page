@@ -195,7 +195,7 @@ const AXES: { title: string; accent: string; icon: LucideIcon; question: string;
     accent: SC_ACCENT,
     icon: Compass,
     question: 'Is there a clear, communicated reason to use AI, and the rules to do it safely?',
-    sources: ['Organisational Motivation', 'Governance questions from Management Practices'],
+    sources: ['Organisational Motivation'],
     measures: ['AI strategy definition and leadership vision', 'Whether that vision reaches every level', 'Measurable AI goals tied to business priorities', 'AI in the budgeting process', 'Clarity on which AI tools to use', 'Data availability and data governance', 'Balance of AI risk and innovation'],
   },
   {

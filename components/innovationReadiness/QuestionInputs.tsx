@@ -149,6 +149,91 @@ export const LikertMultiQuestion: React.FC<LikertMultiQuestionProps> = ({ label,
   );
 };
 
+interface ToolUsageQuestionProps {
+  label: string;
+  tools: string[];
+  frequencyOptions: string[];
+  /** tool → frequency label (context only) */
+  frequency: AnswerValue;
+  /** tool → 1–5 satisfaction, or null for N/A (scored) */
+  satisfaction: AnswerValue;
+  onFrequencyChange: (value: AnswerValue) => void;
+  onSatisfactionChange: (value: AnswerValue) => void;
+}
+
+/** One row per AI tool: how often it's used, and how satisfied the respondent is with it.
+ * Choosing "Never" sets satisfaction to N/A, since there's nothing to rate. */
+export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ label, tools, frequencyOptions, frequency, satisfaction, onFrequencyChange, onSatisfactionChange }) => {
+  const freq = frequency && typeof frequency === 'object' ? (frequency as Record<string, string>) : {};
+  const sat = satisfaction && typeof satisfaction === 'object' ? (satisfaction as Record<string, number | null>) : {};
+  const neverLabel = frequencyOptions[0];
+
+  const setFreq = (tool: string, f: string) => {
+    onFrequencyChange({ ...freq, [tool]: f });
+    if (f === neverLabel) onSatisfactionChange({ ...sat, [tool]: null });
+  };
+  const setSat = (tool: string, v: number | null) => onSatisfactionChange({ ...sat, [tool]: v });
+
+  const pill = (active: boolean, disabled = false): React.CSSProperties => ({
+    backgroundColor: active ? ACCENT : '#F7FAFC',
+    border: active ? `1.5px solid ${ACCENT}` : '1px solid #E2E8F0',
+    color: active ? '#FFFFFF' : '#718096',
+    opacity: disabled ? 0.4 : 1,
+  });
+
+  return (
+    <QuestionCard label={label}>
+      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E2E8F0' }}>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse" style={{ minWidth: 900 }}>
+            <thead>
+              <tr style={{ backgroundColor: '#F7FAFC' }}>
+                <th className="text-left px-4 py-3 text-[13px] font-semibold text-[#4A5568]">Tool</th>
+                <th className="text-left px-4 py-3 text-[13px] font-semibold text-[#4A5568]">How often do you use it?</th>
+                <th className="text-left px-4 py-3 text-[13px] font-semibold text-[#4A5568]">
+                  How satisfied are you with it?
+                  <span className="block text-[11px] font-normal text-[#A0AEC0]">1 = very dissatisfied, 5 = very satisfied</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {tools.map((tool, i) => {
+                const never = freq[tool] === neverLabel;
+                return (
+                  <tr key={tool} style={{ backgroundColor: i % 2 === 1 ? '#EDF2F7' : 'transparent' }}>
+                    <td className="px-4 py-4 text-[14px] font-semibold text-[#2D3748] whitespace-nowrap">{tool}</td>
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {frequencyOptions.map((f) => (
+                          <button key={f} type="button" onClick={() => setFreq(tool, f)} aria-label={`${tool}: used ${f}`} className="rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all" style={pill(freq[tool] === f)}>
+                            {f}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex gap-1.5">
+                        {[1, 2, 3, 4, 5].map((score) => (
+                          <button key={score} type="button" disabled={never} onClick={() => setSat(tool, score)} aria-label={`${tool}: satisfaction ${score}`} className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold transition-all" style={pill(sat[tool] === score, never)}>
+                            {score}
+                          </button>
+                        ))}
+                        <button type="button" onClick={() => setSat(tool, null)} aria-label={`${tool}: satisfaction not applicable`} className="h-9 px-2.5 rounded-full flex items-center justify-center text-[11px] font-bold transition-all" style={pill(sat[tool] === null)}>
+                          N/A
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </QuestionCard>
+  );
+};
+
 const isPleaseSpecify = (option: string) => /please specify/i.test(option);
 
 interface SingleSelectQuestionProps {

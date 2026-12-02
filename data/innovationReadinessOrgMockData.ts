@@ -36,7 +36,7 @@ function flatAnswers(spec: SyntheticRespondentSpec): SurveyAnswers {
     const score = spec.scores[category];
     scoredIdsFor(category).forEach((id) => {
       const question = QUESTION_BANK.find((q) => q.id === id);
-      answers[id] = question?.type === 'likert_multi' ? { Primary: score } : score;
+      answers[id] = question?.type === 'likert_multi' || question?.type === 'tool_usage' ? { Primary: score } : score;
     });
   });
   return answers;
