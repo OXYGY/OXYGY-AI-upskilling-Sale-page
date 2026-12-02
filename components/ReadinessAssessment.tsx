@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, AlertTriangle, RadioTower, Lightbulb, Trophy, Compass, Users, ChevronDown, GraduationCap, RefreshCw, Share2, Shield, Target, TrendingUp, FlaskConical, Network, Layers, LayoutGrid, Eye } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, AlertTriangle, RadioTower, Lightbulb, Trophy, Compass, Users, ChevronDown, GraduationCap, RefreshCw, Share2, Shield, Target, TrendingUp, FlaskConical, Network, Layers, LayoutGrid, Eye, Plus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ArtifactClosing } from './ArtifactClosing';
 import {
@@ -23,23 +23,17 @@ const PROFILE_ICON: Record<ProfileId, LucideIcon> = {
   'systematic-innovator': Trophy,
 };
 
-/* The six survey categories, grouped under three pillars (Respondent Profile, Strategic Context,
-   Work Environment). Deliberately qualitative, not the literal question bank — the questions themselves
-   are part of what a client pays OXYGY to run; the page explains why each category matters. */
+/* The survey: two respondent-profile categories (context, not scored) and three scored pillars.
+   Deliberately qualitative, not the literal question bank — the questions themselves are part of
+   what a client pays OXYGY to run; the page explains why each category matters. */
 interface InsightPoint { icon: LucideIcon; label: string }
-type PillarId = 'respondent-profile' | 'strategic-context' | 'work-environment';
-interface SurveyCategory { id: string; pillar: PillarId; color: string; title: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }
-
-const PILLARS: { id: PillarId; title: string; note: string; accent: string }[] = [
-  { id: 'respondent-profile', title: 'Respondent Profile', note: 'Context, not scored', accent: '#718096' },
-  { id: 'strategic-context', title: 'Strategic Context', note: 'Scored', accent: '#2B4C7E' },
-  { id: 'work-environment', title: 'Work Environment', note: 'Scored', accent: '#2C9A94' },
-];
+type CategoryGroup = 'profile' | 'pillar';
+interface SurveyCategory { id: string; group: CategoryGroup; color: string; title: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }
 
 const SURVEY_CATEGORIES: SurveyCategory[] = [
   {
     id: 'demographics',
-    pillar: 'respondent-profile',
+    group: 'profile',
     color: '#718096',
     title: 'Demographics',
     icon: Users,
@@ -53,7 +47,7 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'ai-literacy-perceptions',
-    pillar: 'respondent-profile',
+    group: 'profile',
     color: '#5B6DC2',
     title: 'AI Literacy & Perceptions',
     icon: Lightbulb,
@@ -67,38 +61,24 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'organisational-motivation',
-    pillar: 'strategic-context',
+    group: 'pillar',
     color: '#2B4C7E',
     title: 'Organisational Motivation',
     icon: Compass,
     description: "A strategy nobody's heard of can't be acted on, however good it looks on paper.",
-    why: 'A strategy only works once it has actually landed, and has goals and budget behind it. We look for the gap between what leadership believes it has communicated and what the organisation has understood, because that gap is where transformations quietly stall.',
+    why: 'A strategy only works once it has actually landed, with measurable goals, budget, clear rules on tools and data, and the data to run on. We look for the gap between what leadership believes it has communicated and what the organisation has understood, because that gap is where transformations quietly stall.',
     insights: [
       { icon: Compass, label: 'Whether the vision has actually landed' },
       { icon: Target, label: 'Whether AI goals are measurable' },
-      { icon: Users, label: 'Where the message breaks down' },
-    ],
-  },
-  {
-    id: 'governance-data',
-    pillar: 'strategic-context',
-    color: '#1E3A5F',
-    title: 'Governance & Data',
-    icon: Shield,
-    description: "AI can't scale safely without clear rules on tools and data, and the data to run on.",
-    why: 'Most AI efforts stall on data or governance, not on the models. We look for whether people know which tools they can use, whether the data they need is there, and who decides what it can be used for.',
-    insights: [
-      { icon: Shield, label: 'Clarity on which AI tools to use' },
-      { icon: Layers, label: 'Whether the data is ready for AI' },
-      { icon: Compass, label: 'The balance of risk and experimentation' },
+      { icon: Shield, label: 'Clear rules on AI tools and data' },
     ],
   },
   {
     id: 'management-practices',
-    pillar: 'work-environment',
+    group: 'pillar',
     color: '#C4A934',
     title: 'Management Practices',
-    icon: RadioTower,
+    icon: Shield,
     description: 'Good ideas still die in bureaucracy, even inside organisations with a clear strategy.',
     why: 'Strategy sets the direction; management practice decides whether anything survives contact with daily work. We look for whether ideas can actually move, and how fast, because that capacity for execution is what a transformation runs on.',
     insights: [
@@ -109,7 +89,7 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'resources-teamwork',
-    pillar: 'work-environment',
+    group: 'pillar',
     color: '#2C9A94',
     title: 'Resources & Teamwork',
     icon: Network,
@@ -215,7 +195,7 @@ const AXES: { title: string; accent: string; icon: LucideIcon; question: string;
     accent: SC_ACCENT,
     icon: Compass,
     question: 'Is there a clear, communicated reason to use AI, and the rules to do it safely?',
-    sources: ['Organisational Motivation', 'Governance & Data'],
+    sources: ['Organisational Motivation', 'Governance questions from Management Practices'],
     measures: ['AI strategy definition and leadership vision', 'Whether that vision reaches every level', 'Measurable AI goals tied to business priorities', 'AI in the budgeting process', 'Clarity on which AI tools to use', 'Data availability and data governance', 'Balance of AI risk and innovation'],
   },
   {
@@ -294,7 +274,7 @@ const TwoFactors: React.FC = () => (
     <p className="flex items-start gap-2 text-[12.5px] text-[#718096] leading-[1.55] mt-4">
       <Eye size={14} className="shrink-0 mt-[3px]" style={{ color: '#A0AEC0' }} />
       <span>
-        <span className="font-semibold text-[#4A5568]">Third pillar, not scored:</span> the Respondent Profile (Demographics and AI Literacy &amp; Perceptions) isn&rsquo;t plotted on the matrix. It&rsquo;s used to compare groups, such as by seniority, department or location, and to help interpret the two scores.
+        <span className="font-semibold text-[#4A5568]">Not plotted on the matrix:</span> Demographics and AI Literacy &amp; Perceptions aren&rsquo;t scored. They add context, used to compare groups such as seniority, department or location, and to help interpret the two scores.
       </span>
     </p>
   </div>
@@ -319,6 +299,37 @@ const ScoringExplainer: React.FC = () => (
         </li>
       ))}
     </ol>
+  </div>
+);
+
+/* Small heading above each group of survey cards */
+const GroupLabel: React.FC<{ title: string; note: string; accent: string }> = ({ title, note, accent }) => (
+  <div className="flex items-baseline justify-between gap-2 mb-3 pb-2" style={{ borderBottom: `2px solid ${hexA(accent, 0.3)}` }}>
+    <p className="text-[13px] font-bold text-[#1A202C]">{title}</p>
+    <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: accent }}>{note}</span>
+  </div>
+);
+
+/* How the survey turns into the output: 3 scored pillars + 2 context categories → segmented report & roadmap */
+const SurveyToReport: React.FC = () => (
+  <div className="mt-6 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-3 md:gap-4" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+    <div className="flex-1 rounded-lg p-3" style={{ backgroundColor: hexA(ACCENT, 0.06), border: `1px solid ${hexA(ACCENT, 0.2)}` }}>
+      <p className="text-[13px] font-bold text-[#1A202C]">3 pillar scores</p>
+      <p className="text-[12px] text-[#718096] leading-[1.5] mt-0.5">Where you sit on Strategic Context and Work Environment</p>
+    </div>
+    <Plus size={18} className="shrink-0 self-center" style={{ color: '#A0AEC0' }} />
+    <div className="flex-1 rounded-lg p-3" style={{ backgroundColor: hexA('#718096', 0.06), border: `1px solid ${hexA('#718096', 0.2)}` }}>
+      <p className="text-[13px] font-bold text-[#1A202C]">2 profile lenses</p>
+      <p className="text-[12px] text-[#718096] leading-[1.5] mt-0.5">Who answered, and how skilled and confident they feel about AI</p>
+    </div>
+    <ArrowRight size={18} className="shrink-0 self-center rotate-90 md:rotate-0" style={{ color: DARK }} />
+    <div className="flex-[1.3] rounded-lg p-3" style={{ backgroundColor: hexA(DARK, 0.08), border: `1.5px solid ${DARK}` }}>
+      <p className="text-[13px] font-bold text-[#1A202C]">Your readiness report</p>
+      <ul className="mt-1 space-y-0.5">
+        <li className="text-[12px] text-[#4A5568] leading-[1.5] flex items-start gap-1.5"><Users size={12} className="shrink-0 mt-[3px]" style={{ color: DARK }} />Results segmented by demographic</li>
+        <li className="text-[12px] text-[#4A5568] leading-[1.5] flex items-start gap-1.5"><Compass size={12} className="shrink-0 mt-[3px]" style={{ color: DARK }} />A tailored roadmap of next steps</li>
+      </ul>
+    </div>
   </div>
 );
 
@@ -558,22 +569,24 @@ export const ReadinessAssessment: React.FC = () => {
 
           <TwoFactors />
 
-          {/* Six categories grouped into three pillars, one column per pillar, cards collapsed by default */}
+          {/* What we ask: 2 profile categories (context) on top, 3 scored pillars below, feeding the report */}
           <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mb-3">What we ask</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start mb-10">
-            {PILLARS.map((p) => (
-              <div key={p.id}>
-                <div className="flex items-baseline justify-between gap-2 mb-2 pb-2" style={{ borderBottom: `2px solid ${hexA(p.accent, 0.35)}` }}>
-                  <p className="text-[13px] font-bold text-[#1A202C]">{p.title}</p>
-                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: p.accent }}>{p.note}</span>
-                </div>
-                <div className="flex flex-col gap-3">
-                  {SURVEY_CATEGORIES.filter((c) => c.pillar === p.id).map((cat) => (
-                    <SurveySectionCard key={cat.id} title={cat.title} color={cat.color} icon={cat.icon} description={cat.description} why={cat.why} insights={cat.insights} />
-                  ))}
-                </div>
-              </div>
-            ))}
+          <div className="mb-10">
+            <GroupLabel title="Respondent profile" note="Context, not scored" accent="#718096" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch mb-6">
+              {SURVEY_CATEGORIES.filter((c) => c.group === 'profile').map((cat) => (
+                <SurveySectionCard key={cat.id} title={cat.title} color={cat.color} icon={cat.icon} description={cat.description} why={cat.why} insights={cat.insights} />
+              ))}
+            </div>
+
+            <GroupLabel title="Readiness pillars" note="Scored" accent={ACCENT} />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+              {SURVEY_CATEGORIES.filter((c) => c.group === 'pillar').map((cat) => (
+                <SurveySectionCard key={cat.id} title={cat.title} color={cat.color} icon={cat.icon} description={cat.description} why={cat.why} insights={cat.insights} />
+              ))}
+            </div>
+
+            <SurveyToReport />
           </div>
 
           {/* Matrix, centred — clicking a quadrant reveals its definition inside the box */}
