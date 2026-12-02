@@ -107,14 +107,14 @@ export const QUESTION_BANK: SurveyQuestion[] = [
 
   // ---------------- Organisational Motivation (→ Strategic Context axis) ----------------
   { id: 'om_primary_goal', category: 'organisationalMotivation', type: 'single_select', scored: false, label: 'In your view, what is the primary goal of AI in your organisation?', options: ['Improving individual productivity', 'Improving process efficiency', 'Enhancing customer experience', 'Developing new products or services', 'All of the above', "I don't know"] },
-  { id: 'om_top_mgmt_vision', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand top management's vision for AI, and I can see they are committed to it" },
-  { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "My manager explains the organisation's AI vision to our team" },
+  { id: 'om_top_mgmt_vision', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand top management's vision for AI" },
+  { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "Management clearly communicates the AI vision to my team and me" },
   { id: 'om_vision_shared', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand the organisation's AI vision and how it applies to my work" },
   { id: 'om_priorities_communicated', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand how AI contributes to my organisation's business priorities" },
+  { id: 'om_measurable_goals', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I know what my organisation's AI goals are and how success will be measured" },
   { id: 'om_risk_management', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I know the rules for using AI tools that haven't been officially approved" },
   // Added after the 2 Dec review with Edoardo (goals, budget, tools, data, data governance).
   // Draft wording — tools / data / data-governance items pending Yuji's review.
-  { id: 'om_measurable_goals', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I know what my organisation's AI goals are and how success will be measured" },
   { id: 'om_ai_budgeting', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I understand how AI is factored into my organisation's budgeting and planning" },
   { id: 'om_tool_clarity', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I know which AI tools I am expected to use in my work' },
   { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access the data I need to use AI tools in my work' },
