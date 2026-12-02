@@ -113,7 +113,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'om_ai_budgeting', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "AI is factored into your organisation's budgeting and planning process" },
   { id: 'om_tool_clarity', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Leadership has made clear which AI tools employees should use' },
   { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'The data that employees need to use AI tools is available and accessible' },
-  { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'It is clear who is responsible for data, and which data can and cannot be used with AI' },
+  { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has a clear data strategy, including who is responsible for data and which data can and cannot be used with AI' },
 
   // ---------------- Management Practices (→ Work Environment axis; governance subset also → Strategic Context) ----------------
   { id: 'mp_communication_flow', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has an open and active communication flow for sharing information and ideas' },
