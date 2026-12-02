@@ -122,7 +122,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'mp_risk_balance', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "Your organisation encourages people to try AI tools, while keeping clear limits on how they're used" },
   { id: 'mp_governance_recognition', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has dedicated governance to recognise and reward innovation and AI-related contributions in a transparent, fair, and agile manner' },
   { id: 'mp_networks', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation actively develops internal and external networks to drive AI innovation' },
-  { id: 'mp_approval_speed', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'New approaches and tools are reviewed and approved transparently, within a reasonable timeframe' },
+  { id: 'mp_approval_speed', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'There is a clear and timely process for approving new approaches and AI tools' },
 
   // ---------------- Resources & Teamwork (→ Work Environment axis) ----------------
   { id: 'rt_time', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation allows sufficient time to explore and develop new ideas' },
