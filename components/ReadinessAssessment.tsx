@@ -354,9 +354,11 @@ const SurveySectionCard: React.FC<{ title: string; color: string; icon: LucideIc
           <Icon size={17} style={{ color: color }} />
         </span>
         <p className="text-[14.5px] font-bold text-[#1A202C] leading-tight pr-6">{title}</p>
-        {/* Closed: the description. Open: the three insight pills take its place. */}
-        {open ? (
-          <div className="flex flex-wrap gap-2 mt-2.5">
+        {/* Description and pills share one grid cell, so the card is always sized to the taller of the
+            two and doesn't resize on toggle; only visibility changes. */}
+        <div className="grid mt-2">
+          <p style={{ gridArea: '1 / 1' }} className={`text-[13px] text-[#718096] leading-[1.5] ${open ? 'invisible' : ''}`} aria-hidden={open}>{description}</p>
+          <div style={{ gridArea: '1 / 1' }} className={`flex flex-wrap content-start gap-2 ${open ? '' : 'invisible'}`} aria-hidden={!open}>
             {insights.map((pt, i) => (
               <div key={i} className="flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1.5" style={{ backgroundColor: hexA(color, 0.06), border: `1px solid ${hexA(color, 0.18)}` }}>
                 <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: hexA(color, 0.14) }}>
@@ -366,9 +368,7 @@ const SurveySectionCard: React.FC<{ title: string; color: string; icon: LucideIc
               </div>
             ))}
           </div>
-        ) : (
-          <p className="text-[13px] text-[#718096] leading-[1.5] mt-1.5">{description}</p>
-        )}
+        </div>
       </div>
     </div>
   );
