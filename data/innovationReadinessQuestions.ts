@@ -5,10 +5,10 @@
 //
 // Two things the source JSON left unresolved, flagged here rather than silently decided:
 //
-// 1. `axes.strategic_context` originally included a "management_practices_governance_subset" that
-//    also fed Work Environment. Per the 2 Dec review, the two governance items (mp_risk_balance,
-//    mp_governance_recognition) now sit in Organisational Motivation and feed Strategic Context
-//    only. Their ids keep the `mp_` prefix so existing saved answers still line up.
+// 1. `axes.strategic_context` includes a "management_practices_governance_subset". Per the 2 Dec
+//    review, the two governance items (mp_risk_balance, mp_governance_recognition) are asked in
+//    Management Practices but scored under Strategic Context only (`axis` override below), so no
+//    question counts towards both axes.
 // 2. `mp_experimentation_describe` is "conditional_on": "mp_experimentation_space", but that
 //    trigger question is a 1–5 Likert, not yes/no. Implemented as: the follow-up appears once the
 //    Likert answer is 4 or 5 ("Somewhat agree"/"Strongly agree"). That threshold is a guess.
@@ -34,6 +34,15 @@ export type SurveyCategoryId =
   | 'organisationalMotivation'
   | 'managementPractices'
   | 'resourcesTeamwork';
+
+export type AxisId = 'strategicContext' | 'workEnvironment';
+
+/** Default axis for each scored category. A question can override it with `axis`. */
+export const CATEGORY_AXIS: Partial<Record<SurveyCategoryId, AxisId>> = {
+  organisationalMotivation: 'strategicContext',
+  managementPractices: 'workEnvironment',
+  resourcesTeamwork: 'workEnvironment',
+};
 
 export const SURVEY_CATEGORY_ORDER: SurveyCategoryId[] = [
   'demographics',
@@ -78,6 +87,8 @@ export interface SurveyQuestion {
   /** likert only — also offer "I don't know", for organisation-level facts a respondent may not
    * be in a position to judge. Excluded from scoring, like N/A. */
   allowDontKnow?: boolean;
+  /** Scores under this axis instead of the category's default (see file header, point 1). */
+  axis?: AxisId;
   /** open_text follow-ups that only appear after a specific answer elsewhere in the category. */
   conditionalOn?: string;
   /** GUESS (see file header, point 2): Likert value on `conditionalOn` that reveals this question. */
@@ -119,14 +130,13 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'om_tool_clarity', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I know which AI tools I am expected to use in my work' },
   { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access the data I need to use AI tools in my work' },
   { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I understand my organisation's data strategy, including who is responsible for data and which data I can and cannot use with AI" },
-  // Governance items moved from Management Practices (2 Dec review) — Strategic Context only.
-  { id: 'mp_risk_balance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I feel encouraged to try AI tools, and I know the limits on how to use them' },
-  { id: 'mp_governance_recognition', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I believe my AI and innovation contributions would be recognised and rewarded fairly and transparently' },
 
-  // ---------------- Management Practices (→ Work Environment axis) ----------------
+  // ---------------- Management Practices (→ Work Environment axis; the two governance items → Strategic Context) ----------------
   { id: 'mp_communication_flow', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'I can easily share information and ideas with colleagues across the organisation' },
   { id: 'mp_experimentation_space', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I have access to a dedicated space or programme for experimenting with AI ideas (e.g. innovation challenges, sandboxes, pilot programmes)' },
   { id: 'mp_experimentation_describe', category: 'managementPractices', type: 'open_text', scored: false, conditionalOn: 'mp_experimentation_space', conditionalMinValue: 4, label: 'If yes, please describe the initiative' },
+  { id: 'mp_risk_balance', category: 'managementPractices', type: 'likert', scored: true, axis: 'strategicContext', allowNotApplicable: true, allowDontKnow: true, label: 'I feel encouraged to try AI tools, and I know the limits on how to use them' },
+  { id: 'mp_governance_recognition', category: 'managementPractices', type: 'likert', scored: true, axis: 'strategicContext', allowNotApplicable: true, allowDontKnow: true, label: 'I believe my AI and innovation contributions would be recognised and rewarded fairly and transparently' },
   { id: 'mp_networks', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I am connected to internal or external networks that help me learn about and use AI' },
   { id: 'mp_approval_speed', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'When I want to try a new approach or AI tool, I get a clear and timely decision' },
 
@@ -144,6 +154,9 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'tool_usage', scored: true, allowNotApplicable: true, label: 'For each AI tool available to you, how often do you use it, and how satisfied are you with it?', multiItems: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Other internal tool'] },
 ];
 
+
+/** The axis a scored question counts towards, or undefined if it isn't on an axis. */
+export const axisOf = (q: SurveyQuestion): AxisId | undefined => (q.scored ? q.axis ?? CATEGORY_AXIS[q.category] : undefined);
 
 export const questionsForCategory = (category: SurveyCategoryId): SurveyQuestion[] =>
   QUESTION_BANK.filter((q) => q.category === category);

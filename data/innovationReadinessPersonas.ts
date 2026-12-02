@@ -13,6 +13,8 @@
 
 import {
   QUESTION_BANK,
+  axisOf,
+  AxisId,
   SurveyCategoryId,
   SURVEY_CATEGORY_LABELS,
   AnswerValue,
@@ -105,8 +107,9 @@ export function computeCategoryScores(answers: SurveyAnswers): CategoryScore[] {
 }
 
 export function computeAxisScores(answers: SurveyAnswers): { strategicContext: number; workEnvironment: number } {
-  const strategicContext = pooledMean(scoredIdsFor('organisationalMotivation'), answers);
-  const workEnvironment = pooledMean([...scoredIdsFor('managementPractices'), ...scoredIdsFor('resourcesTeamwork')], answers);
+  const idsOnAxis = (axis: AxisId) => QUESTION_BANK.filter((q) => axisOf(q) === axis).map((q) => q.id);
+  const strategicContext = pooledMean(idsOnAxis('strategicContext'), answers);
+  const workEnvironment = pooledMean(idsOnAxis('workEnvironment'), answers);
   return { strategicContext, workEnvironment };
 }
 
