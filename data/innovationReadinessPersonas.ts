@@ -195,6 +195,7 @@ export const DEMO_PERSONA_INPUTS: DemoPersonaInput[] = [
       rt_upskilling_quality: 3,
       rt_team_diversity: 4,
       rt_trust: 4,
+      rt_trust_management: 3,
       rt_team_idea_generation: 4,
       rt_tool_satisfaction: { ChatGPT: 5, 'Microsoft Copilot': 3, Claude: 4, 'Other internal tool': null },
       rt_tool_satisfaction_frequency: { ChatGPT: 'Daily', 'Microsoft Copilot': 'Monthly', Claude: 'Weekly', 'Other internal tool': 'Never' },

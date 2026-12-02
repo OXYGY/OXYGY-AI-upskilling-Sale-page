@@ -135,9 +135,10 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'rt_right_people', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I can find colleagues with the right skills to help me use AI' },
   { id: 'rt_budget', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access budget or resources for AI initiatives when I need them' },
   { id: 'rt_upskilling_opportunities', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have ongoing opportunities to develop my AI skills' },
-  { id: 'rt_upskilling_quality', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'The AI training I have received is effective, relevant to my role, and hands-on' },
+  { id: 'rt_upskilling_quality', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have received or have access to AI training that is effective, relevant to my role, and hands-on' },
   { id: 'rt_team_diversity', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'My team brings together a diverse mix of skills, experiences and knowledge' },
-  { id: 'rt_trust', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I feel safe sharing ideas openly with my team and with management' },
+  { id: 'rt_trust', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I feel safe sharing ideas openly with my team' },
+  { id: 'rt_trust_management', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I feel safe sharing ideas openly with management' },
   { id: 'rt_team_idea_generation', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'My team is effective at generating and developing new ideas together' },
   // GUESS (see file header, point 3): placeholder tool list — source gives no fixed tool list.
   { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'tool_usage', scored: true, allowNotApplicable: true, label: 'For each AI tool available to you, how often do you use it, and how satisfied are you with it?', multiItems: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Other internal tool'] },
