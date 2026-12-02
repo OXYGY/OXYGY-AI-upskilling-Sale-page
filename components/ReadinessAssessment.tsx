@@ -310,17 +310,17 @@ const GroupLabel: React.FC<{ title: string; note: string; accent: string }> = ({
   </div>
 );
 
-/* How the survey turns into the output: 3 scored pillars + 2 context categories → segmented report & roadmap */
+/* How the survey turns into the output: 2 profile lenses + 3 scored pillars → segmented report & roadmap */
 const SurveyToReport: React.FC = () => (
   <div className="mt-6 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-3 md:gap-4" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
-    <div className="flex-1 rounded-lg p-3" style={{ backgroundColor: hexA(ACCENT, 0.06), border: `1px solid ${hexA(ACCENT, 0.2)}` }}>
-      <p className="text-[13px] font-bold text-[#1A202C]">3 pillar scores</p>
-      <p className="text-[12px] text-[#718096] leading-[1.5] mt-0.5">Where you sit on Strategic Context and Work Environment</p>
-    </div>
-    <Plus size={18} className="shrink-0 self-center" style={{ color: '#A0AEC0' }} />
     <div className="flex-1 rounded-lg p-3" style={{ backgroundColor: hexA('#718096', 0.06), border: `1px solid ${hexA('#718096', 0.2)}` }}>
       <p className="text-[13px] font-bold text-[#1A202C]">2 profile lenses</p>
       <p className="text-[12px] text-[#718096] leading-[1.5] mt-0.5">Who answered, and how skilled and confident they feel about AI</p>
+    </div>
+    <Plus size={18} className="shrink-0 self-center" style={{ color: '#A0AEC0' }} />
+    <div className="flex-1 rounded-lg p-3" style={{ backgroundColor: hexA(ACCENT, 0.06), border: `1px solid ${hexA(ACCENT, 0.2)}` }}>
+      <p className="text-[13px] font-bold text-[#1A202C]">3 pillar scores</p>
+      <p className="text-[12px] text-[#718096] leading-[1.5] mt-0.5">Where you sit on Strategic Context and Work Environment</p>
     </div>
     <ArrowRight size={18} className="shrink-0 self-center rotate-90 md:rotate-0" style={{ color: DARK }} />
     <div className="flex-[1.3] rounded-lg p-3" style={{ backgroundColor: hexA(DARK, 0.08), border: `1.5px solid ${DARK}` }}>
