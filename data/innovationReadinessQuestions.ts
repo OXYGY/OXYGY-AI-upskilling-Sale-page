@@ -112,17 +112,17 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'om_measurable_goals', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has clear, measurable AI goals and success measures tied to its strategic priorities' },
   { id: 'om_ai_budgeting', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "AI is factored into your organisation's budgeting and planning process" },
   { id: 'om_tool_clarity', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Leadership has made clear which AI tools employees should use' },
-  { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has the data AI tools need, and it is accessible rather than scattered across systems' },
+  { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'The data that employees need to use AI tools is available and accessible' },
   { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'It is clear who is responsible for data, and which data can and cannot be used with AI' },
 
   // ---------------- Management Practices (→ Work Environment axis; governance subset also → Strategic Context) ----------------
   { id: 'mp_communication_flow', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation has an open and active communication flow for sharing information and ideas' },
   { id: 'mp_experimentation_space', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has a dedicated space or mechanism for experimenting with AI-enabled ideas (e.g. innovation challenges, sandboxes, pilot programmes)' },
   { id: 'mp_experimentation_describe', category: 'managementPractices', type: 'open_text', scored: false, conditionalOn: 'mp_experimentation_space', conditionalMinValue: 4, label: 'If yes, please describe the initiative' },
-  { id: 'mp_risk_balance', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "Your organisation encourages people to try AI, while keeping clear limits on how it's used" },
+  { id: 'mp_risk_balance', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "Your organisation encourages people to try AI tools, while keeping clear limits on how they're used" },
   { id: 'mp_governance_recognition', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation has dedicated governance to recognise and reward innovation and AI-related contributions in a transparent, fair, and agile manner' },
   { id: 'mp_networks', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'Your organisation actively develops internal and external networks to drive AI innovation' },
-  { id: 'mp_approval_speed', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'New ideas get a decision quickly, without long approval chains' },
+  { id: 'mp_approval_speed', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'There is an efficient process to review and approve innovative approaches' },
 
   // ---------------- Resources & Teamwork (→ Work Environment axis) ----------------
   { id: 'rt_time', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Your organisation allows sufficient time to explore and develop new ideas' },
