@@ -334,7 +334,7 @@ const SurveyToReport: React.FC = () => (
 );
 
 /* ---------- collapsed-by-default survey-category card, Phase 1 left column ---------- */
-const SurveySectionCard: React.FC<{ title: string; color: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }> = ({ title, color, icon: Icon, description, why, insights }) => {
+const SurveySectionCard: React.FC<{ title: string; color: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }> = ({ title, color, icon: Icon, description, insights }) => {
   const [open, setOpen] = useState(false);
   return (
     <div className="rounded-xl p-4 relative h-full" style={{ backgroundColor: hexA(color, 0.06), border: `1px solid ${hexA(color, 0.28)}`, borderTop: `3px solid ${color}` }}>
@@ -354,12 +354,9 @@ const SurveySectionCard: React.FC<{ title: string; color: string; icon: LucideIc
           <Icon size={17} style={{ color: color }} />
         </span>
         <p className="text-[14.5px] font-bold text-[#1A202C] leading-tight pr-6">{title}</p>
-        <p className="text-[13px] text-[#718096] leading-[1.5] mt-1.5">{description}</p>
-      </div>
-      {open && (
-        <div className="mt-3 pt-3" style={{ borderTop: '1px solid #EDF2F7' }}>
-          <p className="text-[12.5px] text-[#4A5568] leading-[1.6] mb-3">{why}</p>
-          <div className="flex flex-wrap gap-2">
+        {/* Closed: the description. Open: the three insight pills take its place. */}
+        {open ? (
+          <div className="flex flex-wrap gap-2 mt-2.5">
             {insights.map((pt, i) => (
               <div key={i} className="flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1.5" style={{ backgroundColor: hexA(color, 0.06), border: `1px solid ${hexA(color, 0.18)}` }}>
                 <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: hexA(color, 0.14) }}>
@@ -369,8 +366,10 @@ const SurveySectionCard: React.FC<{ title: string; color: string; icon: LucideIc
               </div>
             ))}
           </div>
-        </div>
-      )}
+        ) : (
+          <p className="text-[13px] text-[#718096] leading-[1.5] mt-1.5">{description}</p>
+        )}
+      </div>
     </div>
   );
 };
