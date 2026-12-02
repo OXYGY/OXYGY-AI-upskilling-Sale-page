@@ -23,15 +23,23 @@ const PROFILE_ICON: Record<ProfileId, LucideIcon> = {
   'systematic-innovator': Trophy,
 };
 
-/* The five dimensions the real survey covers (source: PRD/AI Change Readiness Assessment-2.pdf).
-   Deliberately qualitative, not the literal question bank — the questions themselves are part of
-   what a client pays OXYGY to run; the page explains why each dimension matters for the transformation. */
+/* The six survey categories, grouped under three pillars (Respondent Profile, Strategic Context,
+   Work Environment). Deliberately qualitative, not the literal question bank — the questions themselves
+   are part of what a client pays OXYGY to run; the page explains why each category matters. */
 interface InsightPoint { icon: LucideIcon; label: string }
-interface SurveyCategory { id: string; color: string; title: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }
+type PillarId = 'respondent-profile' | 'strategic-context' | 'work-environment';
+interface SurveyCategory { id: string; pillar: PillarId; color: string; title: string; icon: LucideIcon; description: string; why: string; insights: InsightPoint[] }
+
+const PILLARS: { id: PillarId; title: string; note: string; accent: string }[] = [
+  { id: 'respondent-profile', title: 'Respondent Profile', note: 'Context, not scored', accent: '#718096' },
+  { id: 'strategic-context', title: 'Strategic Context', note: 'Scored', accent: '#2B4C7E' },
+  { id: 'work-environment', title: 'Work Environment', note: 'Scored', accent: '#2C9A94' },
+];
 
 const SURVEY_CATEGORIES: SurveyCategory[] = [
   {
     id: 'demographics',
+    pillar: 'respondent-profile',
     color: '#718096',
     title: 'Demographics',
     icon: Users,
@@ -45,11 +53,12 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'ai-literacy-perceptions',
+    pillar: 'respondent-profile',
     color: '#5B6DC2',
     title: 'AI Literacy & Perceptions',
     icon: Lightbulb,
     description: "Adoption moves at the speed of people's skill and trust in AI, not the strategy on paper.",
-    why: 'Skill and sentiment rarely move together — skill without trust stalls quietly, trust without skill creates risk. We look for which one is actually missing, because that changes what the first move in Phase 2 should be.',
+    why: "Skill and sentiment rarely move together — skill without trust stalls quietly, trust without skill creates risk. These answers are self-reported, so they aren't scored: nobody is penalised for not using AI yet. Instead they show which one is actually missing, and where, which changes what the first move in Phase 2 should be.",
     insights: [
       { icon: FlaskConical, label: 'Real skill level, not assumed' },
       { icon: AlertTriangle, label: 'Hidden resistance, before it surfaces' },
@@ -58,32 +67,49 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
   },
   {
     id: 'organisational-motivation',
+    pillar: 'strategic-context',
     color: '#2B4C7E',
     title: 'Organisational Motivation',
     icon: Compass,
     description: "A strategy nobody's heard of can't be acted on, however good it looks on paper.",
-    why: 'A strategy only works once it has actually landed. We look for the gap between what leadership believes it has communicated and what the organisation has understood, because that gap is where transformations quietly stall.',
+    why: 'A strategy only works once it has actually landed, and has goals and budget behind it. We look for the gap between what leadership believes it has communicated and what the organisation has understood, because that gap is where transformations quietly stall.',
     insights: [
       { icon: Compass, label: 'Whether the vision has actually landed' },
+      { icon: Target, label: 'Whether AI goals are measurable' },
       { icon: Users, label: 'Where the message breaks down' },
-      { icon: Target, label: 'What people think AI is even for' },
     ],
   },
   {
-    id: 'management-practices',
-    color: '#C4A934',
-    title: 'Management Practices',
+    id: 'governance-data',
+    pillar: 'strategic-context',
+    color: '#1E3A5F',
+    title: 'Governance & Data',
     icon: Shield,
-    description: 'Good ideas still die in bureaucracy, even inside organisations with a clear strategy.',
-    why: 'Strategy sets the direction; management practice decides whether anything survives contact with daily work. We look for whether ideas can actually move, because that capacity for execution is what a transformation runs on.',
+    description: "AI can't scale safely without clear rules on tools and data, and the data to run on.",
+    why: 'Most AI efforts stall on data or governance, not on the models. We look for whether people know which tools they can use, whether the data they need is there, and who decides what it can be used for.',
     insights: [
-      { icon: Shield, label: 'Ideas killed by bureaucracy, or not' },
-      { icon: Network, label: 'How openly information already flows' },
+      { icon: Shield, label: 'Clarity on which AI tools to use' },
+      { icon: Layers, label: 'Whether the data is ready for AI' },
       { icon: Compass, label: 'The balance of risk and experimentation' },
     ],
   },
   {
+    id: 'management-practices',
+    pillar: 'work-environment',
+    color: '#C4A934',
+    title: 'Management Practices',
+    icon: RadioTower,
+    description: 'Good ideas still die in bureaucracy, even inside organisations with a clear strategy.',
+    why: 'Strategy sets the direction; management practice decides whether anything survives contact with daily work. We look for whether ideas can actually move, and how fast, because that capacity for execution is what a transformation runs on.',
+    insights: [
+      { icon: Clock, label: 'How quickly new ideas get a decision' },
+      { icon: Network, label: 'How openly information already flows' },
+      { icon: FlaskConical, label: 'Room to experiment with AI' },
+    ],
+  },
+  {
     id: 'resources-teamwork',
+    pillar: 'work-environment',
     color: '#2C9A94',
     title: 'Resources & Teamwork',
     icon: Network,
@@ -91,7 +117,7 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
     why: "Even the right strategy fails without the people, time and budget behind it. We look for whether teams can actually build with AI, not just have permission to try, because that's what sets the pace for Phase 2.",
     insights: [
       { icon: Network, label: 'Time, budget and skills, not just intent' },
-      { icon: Users, label: 'Team trust and diversity of thinking' },
+      { icon: Users, label: 'Trust, and speaking up to management' },
       { icon: TrendingUp, label: 'Readiness to execute, not just plan' },
     ],
   },
@@ -189,8 +215,8 @@ const AXES: { title: string; accent: string; icon: LucideIcon; question: string;
     accent: SC_ACCENT,
     icon: Compass,
     question: 'Is there a clear, communicated reason to use AI, and the rules to do it safely?',
-    sources: ['Organisational Motivation', 'Governance questions from Management Practices'],
-    measures: ['AI strategy definition and leadership vision', 'Whether that vision reaches every level', 'Alignment of AI with business priorities', 'Data and AI governance, and risk balance'],
+    sources: ['Organisational Motivation', 'Governance & Data'],
+    measures: ['AI strategy definition and leadership vision', 'Whether that vision reaches every level', 'Measurable AI goals tied to business priorities', 'AI in the budgeting process', 'Clarity on which AI tools to use', 'Data availability and data governance', 'Balance of AI risk and innovation'],
   },
   {
     title: 'Work Environment',
@@ -198,12 +224,12 @@ const AXES: { title: string; accent: string; icon: LucideIcon; question: string;
     icon: FlaskConical,
     question: 'Can people actually try, test and scale AI ideas in their day-to-day work?',
     sources: ['Management Practices', 'Resources & Teamwork'],
-    measures: ['Experimentation mechanisms (sandboxes, pilots)', 'Open information flow and networks', 'Time, budget, skills and tools', 'Diverse, high-trust teams'],
+    measures: ['Experimentation mechanisms (sandboxes, pilots)', 'How quickly new ideas get approved', 'Open information flow and networks', 'Time, budget, skills and tools', 'Diverse, high-trust teams', 'Whether people can speak up to management'],
   },
 ];
 
 const SCORING_STEPS: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: Users, title: 'Answer', body: 'Each statement is rated from 1 (strongly disagree) to 5 (strongly agree). "Not applicable" is always allowed and never counts against you.' },
+  { icon: Users, title: 'Answer', body: 'Each statement is rated from 1 (strongly disagree) to 5 (strongly agree). "Not applicable" (or "I don\'t know" where it fits) is always allowed and never counts against you.' },
   { icon: Layers, title: 'Average', body: 'Answers are averaged within each category, every question weighted equally, so no single question can swing the result.' },
   { icon: Target, title: 'Combine', body: 'Category averages roll up into two scores: Strategic Context and Work Environment, each on the same 1–5 scale.' },
   { icon: LayoutGrid, title: 'Place', body: 'Based on your results across both factors, you are placed in the matrix quadrant that best reflects where your organisation stands today.' },
@@ -268,7 +294,7 @@ const TwoFactors: React.FC = () => (
     <p className="flex items-start gap-2 text-[12.5px] text-[#718096] leading-[1.55] mt-4">
       <Eye size={14} className="shrink-0 mt-[3px]" style={{ color: '#A0AEC0' }} />
       <span>
-        <span className="font-semibold text-[#4A5568]">Not plotted on the matrix:</span> AI Literacy &amp; Perceptions is reported alongside as its own score, and Demographics is used to compare groups.
+        <span className="font-semibold text-[#4A5568]">Third pillar, not scored:</span> the Respondent Profile (Demographics and AI Literacy &amp; Perceptions) isn&rsquo;t plotted on the matrix. It&rsquo;s used to compare groups, such as by seniority, department or location, and to help interpret the two scores.
       </span>
     </p>
   </div>
@@ -420,7 +446,7 @@ const OfferingCard: React.FC<{ offering: Offering; accent: string }> = ({ offeri
 /* Small "Phase N" eyebrow badge, consistent across both phase blocks */
 /* ---------- Phase 2: what the report contains, so the roadmap reads as one part of it ---------- */
 const REPORT_CONTENTS: { icon: LucideIcon; title: string; description: string }[] = [
-  { icon: LayoutGrid, title: 'Readiness scores', description: 'Where you stand across the five survey domains.' },
+  { icon: LayoutGrid, title: 'Readiness scores', description: 'Where you stand on both factors and across each survey area.' },
   { icon: Layers, title: 'Team-by-team view', description: 'Results split by function, e.g. operations vs sales.' },
   { icon: Users, title: 'Stakeholder insights', description: 'Findings from leadership and key stakeholder interviews.' },
   { icon: Compass, title: 'Roadmap & guardrails', description: 'Tailored next steps, and what not to do right now.' },
@@ -532,11 +558,21 @@ export const ReadinessAssessment: React.FC = () => {
 
           <TwoFactors />
 
-          {/* The five dimensions, one row across the page, collapsed by default */}
+          {/* Six categories grouped into three pillars, one column per pillar, cards collapsed by default */}
           <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A0AEC0] mb-3">What we ask</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-stretch mb-10">
-            {SURVEY_CATEGORIES.map((cat) => (
-              <SurveySectionCard key={cat.id} title={cat.title} color={cat.color} icon={cat.icon} description={cat.description} why={cat.why} insights={cat.insights} />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start mb-10">
+            {PILLARS.map((p) => (
+              <div key={p.id}>
+                <div className="flex items-baseline justify-between gap-2 mb-2 pb-2" style={{ borderBottom: `2px solid ${hexA(p.accent, 0.35)}` }}>
+                  <p className="text-[13px] font-bold text-[#1A202C]">{p.title}</p>
+                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: p.accent }}>{p.note}</span>
+                </div>
+                <div className="flex flex-col gap-3">
+                  {SURVEY_CATEGORIES.filter((c) => c.pillar === p.id).map((cat) => (
+                    <SurveySectionCard key={cat.id} title={cat.title} color={cat.color} icon={cat.icon} description={cat.description} why={cat.why} insights={cat.insights} />
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
 
