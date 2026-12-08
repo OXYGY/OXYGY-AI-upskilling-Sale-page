@@ -22,15 +22,17 @@
 // 5. The "Supervisory Encouragement" category exists in the source but has zero questions
 //    ("status": "pending" — not yet written). It is intentionally left out of
 //    `SURVEY_CATEGORY_ORDER` so the form doesn't render an empty step; add it once questions exist.
+// 6. `prof_tools_used` uses a placeholder tool list — swap for the client's own tools when
+//    customising the survey. "Other (please specify)" captures anything not listed.
 
-export type QuestionType = 'likert' | 'likert_multi' | 'tool_usage' | 'single_select' | 'open_text';
+export type QuestionType = 'likert' | 'likert_multi' | 'tool_usage' | 'single_select' | 'multi_select' | 'open_text';
 
 /** Frequency scale for the per-tool usage question. Context only, never scored. */
 export const TOOL_FREQUENCY_OPTIONS = ['Never', 'Rarely', 'Monthly', 'Weekly', 'Daily'];
 
 export type SurveyCategoryId =
   | 'demographics'
-  | 'aiLiteracyPerceptions'
+  | 'aiProficiencyPerceptions'
   | 'organisationalMotivation'
   | 'managementPractices'
   | 'resourcesTeamwork';
@@ -46,7 +48,7 @@ export const CATEGORY_AXIS: Partial<Record<SurveyCategoryId, AxisId>> = {
 
 export const SURVEY_CATEGORY_ORDER: SurveyCategoryId[] = [
   'demographics',
-  'aiLiteracyPerceptions',
+  'aiProficiencyPerceptions',
   'organisationalMotivation',
   'managementPractices',
   'resourcesTeamwork',
@@ -54,7 +56,7 @@ export const SURVEY_CATEGORY_ORDER: SurveyCategoryId[] = [
 
 export const SURVEY_CATEGORY_LABELS: Record<SurveyCategoryId, string> = {
   demographics: 'Demographics',
-  aiLiteracyPerceptions: 'AI Literacy & Perceptions',
+  aiProficiencyPerceptions: 'AI Proficiency & Perceptions',
   organisationalMotivation: 'Organisational Motivation',
   managementPractices: 'Management Practices',
   resourcesTeamwork: 'Resources & Teamwork',
@@ -66,9 +68,9 @@ export const LIKERT_LABELS = ['Strongly Disagree', 'Somewhat Disagree', 'Neutral
 export const DONT_KNOW = 'dont_know';
 
 /** A single answer: 1–5 for likert, null for Not Applicable, DONT_KNOW for "I don't know",
- * a string for single_select/open_text, or a per-item map for likert_multi / tool_usage
+ * a string for single_select/open_text, a list of options for multi_select, or a per-item map for likert_multi / tool_usage
  * (tool→rating for satisfaction, tool→frequency label for `<id>_frequency`). */
-export type AnswerValue = number | null | string | Record<string, number | string | null> | undefined;
+export type AnswerValue = number | null | string | string[] | Record<string, number | string | null> | undefined;
 export type SurveyAnswers = Record<string, AnswerValue>;
 
 export interface SurveyQuestion {
@@ -76,9 +78,9 @@ export interface SurveyQuestion {
   category: SurveyCategoryId;
   type: QuestionType;
   label: string;
-  /** single_select only */
+  /** single_select / multi_select only */
   options?: string[];
-  /** Groups AI Literacy (scored) vs AI Perceptions (context only) within one category screen. */
+  /** Groups related questions within one category screen (e.g. AI Proficiency vs AI Perceptions). */
   subgroup?: string;
   /** Whether this question feeds a category/axis average. False = shown for context only. */
   scored: boolean;
@@ -104,17 +106,20 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'demo_tenure', category: 'demographics', type: 'single_select', scored: false, label: 'How long have you been with the organisation?', options: ['Less than 1 year', '1–3 years', '3–5 years', '5–10 years', 'More than 10 years'] },
   { id: 'demo_location', category: 'demographics', type: 'open_text', scored: false, label: 'Where are you based?' },
 
-  // ---------------- AI Literacy & Perceptions ----------------
-  // AI Literacy subgroup is scored; AI Perceptions subgroup is context only (per source scoring_note).
-  { id: 'lit_uses_genai', category: 'aiLiteracyPerceptions', type: 'likert', scored: true, allowNotApplicable: true, subgroup: 'AI Literacy', label: 'I regularly use generative AI tools (ChatGPT, Copilot, Claude) to complete tasks at work' },
-  { id: 'lit_prompting', category: 'aiLiteracyPerceptions', type: 'likert', scored: true, allowNotApplicable: true, subgroup: 'AI Literacy', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
-  { id: 'lit_tool_fit', category: 'aiLiteracyPerceptions', type: 'likert', scored: true, allowNotApplicable: true, subgroup: 'AI Literacy', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
-  { id: 'lit_seeks_tools', category: 'aiLiteracyPerceptions', type: 'likert', scored: true, allowNotApplicable: true, subgroup: 'AI Literacy', label: 'I actively seek out new AI tools or features relevant to my work' },
-  { id: 'perc_job_concern', category: 'aiLiteracyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I am concerned that AI will negatively affect my job or role' },
-  { id: 'perc_keep_up_skills', category: 'aiLiteracyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I have the skills needed to keep up with AI developments in my field' },
-  { id: 'perc_effectiveness_belief', category: 'aiLiteracyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I believe AI will make my work more effective, rather than replace it' },
-  { id: 'perc_routine_tasks', category: 'aiLiteracyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'A significant portion of my weekly tasks are routine and follow a predictable pattern' },
-  { id: 'perc_judgment_complexity', category: 'aiLiteracyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'My role involves a high degree of judgment and complexity' },
+  // ---------------- AI Proficiency & Perceptions (respondent profile — not scored) ----------------
+  // Self-reported, so never scored: nobody is penalised for not using AI yet (3 Dec review).
+  // Used to slice and interpret the two axis scores, e.g. proficiency by department.
+  // GUESS (see file header, point 6): placeholder tool list — customise per client.
+  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)'] },
+  { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I regularly use generative AI tools (ChatGPT, Copilot, Claude) to complete tasks at work' },
+  { id: 'lit_prompting', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
+  { id: 'lit_tool_fit', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
+  { id: 'lit_seeks_tools', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I actively seek out new AI tools or features relevant to my work' },
+  { id: 'perc_job_concern', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I am concerned that AI will negatively affect my job or role' },
+  { id: 'perc_keep_up_skills', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I have the skills needed to keep up with AI developments in my field' },
+  { id: 'perc_effectiveness_belief', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I believe AI will make my work more effective, rather than replace it' },
+  { id: 'perc_routine_tasks', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'A significant portion of my weekly tasks are routine and follow a predictable pattern' },
+  { id: 'perc_judgment_complexity', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'My role involves a high degree of judgment and complexity' },
 
   // ---------------- Organisational Motivation (→ Strategic Context axis) ----------------
   { id: 'om_primary_goal', category: 'organisationalMotivation', type: 'single_select', scored: false, label: 'In your view, what is the primary goal of AI in your organisation?', options: ['Improving individual productivity', 'Improving process efficiency', 'Enhancing customer experience', 'Developing new products or services', 'All of the above', "I don't know"] },

@@ -7,8 +7,9 @@
 import { QUESTION_BANK, SurveyCategoryId, SurveyAnswers } from './innovationReadinessQuestions';
 import { computeAssessmentResult, AssessmentResult } from './innovationReadinessPersonas';
 
-/** The four scored categories — demographics is excluded since it isn't a score. */
-type ScoredCategoryId = Exclude<SurveyCategoryId, 'demographics'>;
+/** The three scored categories — demographics and AI Proficiency & Perceptions are respondent
+ * profile, not scores. */
+type ScoredCategoryId = Exclude<SurveyCategoryId, 'demographics' | 'aiProficiencyPerceptions'>;
 
 interface SyntheticRespondentSpec {
   id: string;
@@ -50,7 +51,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Technology / IT',
     tenure: '1–3 years',
     location: 'EMEA',
-    scores: { aiLiteracyPerceptions: 4.5, organisationalMotivation: 2, managementPractices: 2.5, resourcesTeamwork: 3.5 },
+    scores: { organisationalMotivation: 2, managementPractices: 2.5, resourcesTeamwork: 3.5 },
   },
   {
     id: 'org-mock-02',
@@ -59,7 +60,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Operations',
     tenure: '5–10 years',
     location: 'North America',
-    scores: { aiLiteracyPerceptions: 2, organisationalMotivation: 1.5, managementPractices: 2, resourcesTeamwork: 2 },
+    scores: { organisationalMotivation: 1.5, managementPractices: 2, resourcesTeamwork: 2 },
   },
   {
     id: 'org-mock-03',
@@ -68,7 +69,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Strategy',
     tenure: 'More than 10 years',
     location: 'North America',
-    scores: { aiLiteracyPerceptions: 3.5, organisationalMotivation: 4.5, managementPractices: 2.5, resourcesTeamwork: 2.5 },
+    scores: { organisationalMotivation: 4.5, managementPractices: 2.5, resourcesTeamwork: 2.5 },
   },
   {
     id: 'org-mock-04',
@@ -77,7 +78,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Technology / IT',
     tenure: '3–5 years',
     location: 'APAC',
-    scores: { aiLiteracyPerceptions: 4.5, organisationalMotivation: 4, managementPractices: 4, resourcesTeamwork: 4.5 },
+    scores: { organisationalMotivation: 4, managementPractices: 4, resourcesTeamwork: 4.5 },
   },
   {
     id: 'org-mock-05',
@@ -86,7 +87,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Sales & Marketing',
     tenure: 'Less than 1 year',
     location: 'EMEA',
-    scores: { aiLiteracyPerceptions: 2, organisationalMotivation: 1.5, managementPractices: 2, resourcesTeamwork: 2 },
+    scores: { organisationalMotivation: 1.5, managementPractices: 2, resourcesTeamwork: 2 },
   },
   {
     id: 'org-mock-06',
@@ -95,7 +96,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Finance',
     tenure: '5–10 years',
     location: 'EMEA',
-    scores: { aiLiteracyPerceptions: 3, organisationalMotivation: 3.5, managementPractices: 2, resourcesTeamwork: 2.5 },
+    scores: { organisationalMotivation: 3.5, managementPractices: 2, resourcesTeamwork: 2.5 },
   },
   {
     id: 'org-mock-07',
@@ -104,7 +105,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'HR',
     tenure: '1–3 years',
     location: 'LATAM',
-    scores: { aiLiteracyPerceptions: 3, organisationalMotivation: 3, managementPractices: 3, resourcesTeamwork: 3 },
+    scores: { organisationalMotivation: 3, managementPractices: 3, resourcesTeamwork: 3 },
   },
   {
     id: 'org-mock-08',
@@ -113,7 +114,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Technology / IT',
     tenure: 'More than 10 years',
     location: 'APAC',
-    scores: { aiLiteracyPerceptions: 4, organisationalMotivation: 4.5, managementPractices: 4.5, resourcesTeamwork: 4 },
+    scores: { organisationalMotivation: 4.5, managementPractices: 4.5, resourcesTeamwork: 4 },
   },
   {
     id: 'org-mock-09',
@@ -122,7 +123,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Legal & Compliance',
     tenure: '3–5 years',
     location: 'North America',
-    scores: { aiLiteracyPerceptions: 3.5, organisationalMotivation: 2, managementPractices: 3, resourcesTeamwork: 3.5 },
+    scores: { organisationalMotivation: 2, managementPractices: 3, resourcesTeamwork: 3.5 },
   },
   {
     id: 'org-mock-10',
@@ -131,7 +132,7 @@ const SPECS: SyntheticRespondentSpec[] = [
     department: 'Sales & Marketing',
     tenure: '1–3 years',
     location: 'EMEA',
-    scores: { aiLiteracyPerceptions: 2.5, organisationalMotivation: 2.5, managementPractices: 2, resourcesTeamwork: 2.5 },
+    scores: { organisationalMotivation: 2.5, managementPractices: 2, resourcesTeamwork: 2.5 },
   },
 ];
 

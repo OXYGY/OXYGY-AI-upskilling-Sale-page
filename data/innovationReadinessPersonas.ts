@@ -69,7 +69,7 @@ export interface AssessmentResult {
     strategicContext: number;
     workEnvironment: number;
   };
-  /** Every scored category (demographics excluded — it isn't a score). */
+  /** Every scored category (demographics and AI Proficiency & Perceptions excluded — not scored). */
   categoryScores: CategoryScore[];
   quadrant: ProfileId;
   /** Static placeholder copy — will be generated per-response by an agent in a later pass. */
@@ -98,7 +98,8 @@ const scoredIdsFor = (category: SurveyCategoryId): string[] =>
   QUESTION_BANK.filter((q) => q.category === category && q.scored).map((q) => q.id);
 
 export function computeCategoryScores(answers: SurveyAnswers): CategoryScore[] {
-  const categories: SurveyCategoryId[] = ['aiLiteracyPerceptions', 'organisationalMotivation', 'managementPractices', 'resourcesTeamwork'];
+  // AI Proficiency & Perceptions is respondent profile, not scored, so it has no category score.
+  const categories: SurveyCategoryId[] = ['organisationalMotivation', 'managementPractices', 'resourcesTeamwork'];
   return categories.map((category) => ({
     category,
     label: SURVEY_CATEGORY_LABELS[category],
@@ -168,6 +169,7 @@ export const DEMO_PERSONA_INPUTS: DemoPersonaInput[] = [
       demo_tenure: '3–5 years',
       demo_location: 'London, UK',
 
+      prof_tools_used: ['ChatGPT', 'Microsoft Copilot', 'Claude'],
       lit_uses_genai: 5,
       lit_prompting: 5,
       lit_tool_fit: 4,

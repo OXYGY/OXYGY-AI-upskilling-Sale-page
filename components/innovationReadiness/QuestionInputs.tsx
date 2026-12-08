@@ -288,6 +288,64 @@ export const SingleSelectQuestion: React.FC<SingleSelectQuestionProps> = ({ labe
   );
 };
 
+interface MultiSelectQuestionProps {
+  label: string;
+  options: string[];
+  /** The selected options, in the order they appear in `options`. */
+  value: AnswerValue;
+  onChange: (value: AnswerValue) => void;
+  /** Free-text value for the "please specify" option, stored as a separate answer. */
+  otherValue?: AnswerValue;
+  onOtherChange?: (value: AnswerValue) => void;
+}
+
+export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ label, options, value, onChange, otherValue, onOtherChange }) => {
+  const selected = Array.isArray(value) ? value : [];
+  const toggle = (option: string) => {
+    const next = selected.includes(option) ? selected.filter((o) => o !== option) : [...selected, option];
+    onChange(options.filter((o) => next.includes(o)));
+  };
+  const needsSpecify = selected.some(isPleaseSpecify);
+  return (
+    <QuestionCard label={label}>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const active = selected.includes(option);
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={active}
+              onClick={() => toggle(option)}
+              className="rounded-full px-4 py-2 text-[13px] font-semibold transition-all"
+              style={{
+                backgroundColor: active ? hexA(ACCENT, 0.14) : '#F7FAFC',
+                border: active ? `1.5px solid ${ACCENT}` : `1px solid ${PALE_BORDER}`,
+                color: active ? DARK : '#4A5568',
+              }}
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+      {needsSpecify && onOtherChange && (
+        <input
+          type="text"
+          value={typeof otherValue === 'string' ? otherValue : ''}
+          onChange={(e) => onOtherChange(e.target.value)}
+          placeholder="Please specify..."
+          autoFocus
+          className="w-full mt-3 rounded-lg px-3 py-2 text-[13px] text-[#2D3748] focus:outline-none"
+          style={{ border: `1.5px solid ${PALE_BORDER}`, backgroundColor: '#F7FAFC' }}
+          onFocus={(e) => (e.currentTarget.style.borderColor = ACCENT)}
+          onBlur={(e) => (e.currentTarget.style.borderColor = PALE_BORDER)}
+        />
+      )}
+    </QuestionCard>
+  );
+};
+
 interface OpenTextQuestionProps {
   label: string;
   value: AnswerValue;

@@ -46,10 +46,10 @@ const SURVEY_CATEGORIES: SurveyCategory[] = [
     ],
   },
   {
-    id: 'ai-literacy-perceptions',
+    id: 'ai-proficiency-perceptions',
     group: 'profile',
     color: '#5B6DC2',
-    title: 'AI Literacy & Perceptions',
+    title: 'AI Proficiency & Perceptions',
     icon: Lightbulb,
     description: "Adoption moves at the speed of people's skill and trust in AI, not the strategy on paper.",
     why: "Skill and sentiment rarely move together — skill without trust stalls quietly, trust without skill creates risk. These answers are self-reported, so they aren't scored: nobody is penalised for not using AI yet. Instead they show which one is actually missing, and where, which changes what the first move in Phase 2 should be.",
@@ -274,7 +274,7 @@ const TwoFactors: React.FC = () => (
     <p className="flex items-start gap-2 text-[12.5px] text-[#718096] leading-[1.55] mt-4">
       <Eye size={14} className="shrink-0 mt-[3px]" style={{ color: '#A0AEC0' }} />
       <span>
-        <span className="font-semibold text-[#4A5568]">Not plotted on the matrix:</span> Demographics and AI Literacy &amp; Perceptions aren&rsquo;t scored. They add context, used to compare groups such as seniority, department or location, and to help interpret the two scores.
+        <span className="font-semibold text-[#4A5568]">Not plotted on the matrix:</span> Demographics and AI Proficiency &amp; Perceptions aren&rsquo;t scored. They add context, used to compare groups such as seniority, department or location, and to help interpret the two scores.
       </span>
     </p>
   </div>
@@ -537,25 +537,6 @@ export const ReadinessAssessment: React.FC = () => {
             Take the AI Readiness Assessment
             <ArrowRight size={16} />
           </a>
-        </div>
-
-        {/* Fun fact */}
-        <div className="mb-8">
-          <div className="relative rounded-2xl px-8 md:px-12 py-8 text-center overflow-hidden" style={{ background: 'linear-gradient(135deg, rgba(30,58,95,0.12) 0%, rgba(43,76,126,0.06) 50%, rgba(30,58,95,0.10) 100%)', border: `1.5px solid ${PALE_BORDER}` }}>
-            <div className="absolute top-3 left-4 flex gap-1.5">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: DARK, opacity: 0.4 }} />
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: ACCENT, opacity: 0.6 }} />
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: DARK, opacity: 0.3 }} />
-            </div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.1em] mb-3" style={{ color: DARK }}>Did you know?</p>
-            <p className="text-[17px] md:text-[19px] text-[#2D3748] font-medium leading-[1.6]">
-              <span className="font-bold" style={{ color: DARK }}>95% of enterprise generative-AI pilots</span> deliver no measurable return to the business.
-            </p>
-            <p className="text-[15px] text-[#718096] leading-[1.6] mt-2">
-              The difference is rarely the technology. It's whether the organisation was ready for it.{' '}
-              <span className="text-[13px] text-[#A0AEC0]">Source: MIT Project NANDA, &ldquo;State of AI in Business&rdquo;, 2025.</span>
-            </p>
-          </div>
         </div>
 
         {/* ============ PHASE 1 — AI READINESS SURVEY ============ */}
