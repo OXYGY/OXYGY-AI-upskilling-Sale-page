@@ -178,7 +178,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // ---------------- Resources & Teamwork (→ Work Environment axis) ----------------
   { id: 'rt_time', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have enough time to explore and develop new ideas' },
   { id: 'rt_right_people', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I believe my organisation has people with the right skills to support AI adoption', followUps: [{ id: 'rt_right_people_why', label: 'Why did you give this rating?' }] },
-  { id: 'rt_budget', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access budget or resources for AI initiatives when I need them', followUps: [{ id: 'rt_budget_why', label: 'Why did you give this rating?' }] },
+  { id: 'rt_budget', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access budget or resources for AI initiatives when I need them' },
   { id: 'rt_upskilling_opportunities', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have ongoing opportunities to apply AI skills in my work' },
   { id: 'rt_upskilling_quality', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have received or have access to AI training that is effective, relevant to my role, and hands-on' },
   { id: 'rt_team_diversity', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are set up to maximise diversity in terms of competencies, experiences, and knowledge' },

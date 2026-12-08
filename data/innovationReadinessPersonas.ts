@@ -203,7 +203,6 @@ export const DEMO_PERSONA_INPUTS: DemoPersonaInput[] = [
       rt_right_people: 3,
       rt_right_people_why: 'A few strong early adopters, but most teams have no one to turn to for AI help.',
       rt_budget: 3,
-      rt_budget_why: 'Small tool costs get approved, but there is no dedicated budget for AI projects.',
       rt_upskilling_opportunities: 3,
       rt_upskilling_quality: 3,
       rt_team_diversity: 4,
