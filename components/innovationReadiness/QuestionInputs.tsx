@@ -203,59 +203,47 @@ export const LikertMultiQuestion: React.FC<LikertMultiQuestionProps> = ({ id, la
 
 const SATISFACTION_LABELS = ['Very dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very satisfied'];
 
-/** Styles for the satisfaction slider. Until it's answered the handle is hidden, so a blank
- * slider never looks like a choice has been made. */
-const SLIDER_CSS = `
-.sat-slider{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer;margin:0}
-.sat-slider:disabled{cursor:not-allowed}
-.sat-slider::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#E2E8F0}
-.sat-slider::-moz-range-track{height:6px;border-radius:3px;background:#E2E8F0}
-.sat-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:${ACCENT};border:3px solid #fff;box-shadow:0 0 0 1.5px ${ACCENT};margin-top:-7px}
-.sat-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:${ACCENT};border:3px solid #fff;box-shadow:0 0 0 1.5px ${ACCENT}}
-.sat-slider[data-unset="true"]::-webkit-slider-thumb{opacity:0}
-.sat-slider[data-unset="true"]::-moz-range-thumb{opacity:0}
-.sat-slider:focus-visible{outline:2px solid ${ACCENT};outline-offset:4px;border-radius:4px}
-`;
+/** Short button text for the frequency scale; the stored answer is still the full label. */
+const shortFrequency = (f: string) =>
+  ({ 'Less than once a month': 'Less than monthly', 'At least once a month': 'Monthly', 'At least once a week': 'Weekly', 'At least once a day': 'Daily' } as Record<string, string>)[f] ?? f;
 
-interface SatisfactionSliderProps {
-  tool: string;
-  value: number | null | undefined;
-  disabled?: boolean;
-  onChange: (v: number) => void;
+interface SegmentOption {
+  key: string;
+  text: string;
+  ariaLabel: string;
+  active: boolean;
+  onClick: () => void;
 }
 
-/** A 1–5 satisfaction slider. Clicking or dragging anywhere on it answers, including on the
- * middle point (which a plain range input wouldn't report as a change when unanswered). */
-const SatisfactionSlider: React.FC<SatisfactionSliderProps> = ({ tool, value, disabled, onChange }) => {
-  const answered = typeof value === 'number';
-  const commit = (el: HTMLInputElement) => onChange(Number(el.value));
-  return (
-    <div className="w-[150px]" style={{ opacity: disabled ? 0.4 : 1 }}>
-      <input
-        type="range"
-        min={1}
-        max={5}
-        step={1}
-        value={answered ? value : 3}
+/** A joined row of buttons (one choice). The chosen segment is filled dark. With `stackOnPhone`,
+ * the segments stack into a list on narrow screens so long labels never get cut off. */
+const SegmentBar: React.FC<{ options: SegmentOption[]; disabled?: boolean; className?: string; stackOnPhone?: boolean }> = ({ options, disabled, className = '', stackOnPhone }) => (
+  <div
+    className={`flex overflow-hidden ${stackOnPhone ? 'flex-col rounded-xl sm:flex-row sm:rounded-full' : 'rounded-full'} ${className}`}
+    style={{ border: `1px solid ${PALE_BORDER}`, opacity: disabled ? 0.4 : 1 }}
+  >
+    {options.map((o, i) => (
+      <button
+        key={o.key}
+        type="button"
         disabled={disabled}
-        data-unset={!answered}
-        aria-label={`${tool}: satisfaction`}
-        aria-valuetext={answered ? `${value} – ${SATISFACTION_LABELS[value - 1]}` : 'Not answered'}
-        className="sat-slider"
-        onChange={(e) => commit(e.currentTarget)}
-        onPointerUp={(e) => commit(e.currentTarget)}
-        onKeyUp={(e) => {
-          if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(e.key)) commit(e.currentTarget);
+        onClick={o.onClick}
+        aria-label={o.ariaLabel}
+        aria-pressed={o.active}
+        className={`flex-1 min-w-0 px-2 py-2 text-[12.5px] font-semibold leading-[1.2] transition-colors disabled:cursor-not-allowed ${
+          i === 0 ? '' : stackOnPhone ? 'border-t sm:border-t-0 sm:border-l' : 'border-l'
+        }`}
+        style={{
+          backgroundColor: o.active ? DARK : '#FFFFFF',
+          color: o.active ? '#FFFFFF' : '#4A5568',
+          borderColor: PALE_BORDER,
         }}
-      />
-      <div className="flex justify-between px-[7px] text-[11px] font-semibold" aria-hidden="true">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <span key={n} style={{ color: answered && value === n ? DARK : '#A0AEC0' }}>{n}</span>
-        ))}
-      </div>
-    </div>
-  );
-};
+      >
+        {o.text}
+      </button>
+    ))}
+  </div>
+);
 
 interface ToolUsageQuestionProps {
   id: string;
@@ -271,8 +259,8 @@ interface ToolUsageQuestionProps {
   onSatisfactionChange: (value: AnswerValue) => void;
 }
 
-/** One row per AI tool: how often it's used, and how satisfied the respondent is with it.
- * Choosing "Never" sets satisfaction to N/A, since there's nothing to rate. */
+/** One compact card per AI tool: how often it's used, and how satisfied the respondent is with it.
+ * Choosing "Never" sets satisfaction to N/A and greys out the 1–5 bar, since there's nothing to rate. */
 export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label, invalid, tools, frequencyOptions, frequency, satisfaction, onFrequencyChange, onSatisfactionChange }) => {
   const freq = frequency && typeof frequency === 'object' ? (frequency as Record<string, string>) : {};
   const sat = satisfaction && typeof satisfaction === 'object' ? (satisfaction as Record<string, number | null>) : {};
@@ -284,75 +272,57 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
   };
   const setSat = (tool: string, v: number | null) => onSatisfactionChange({ ...sat, [tool]: v });
 
-  const pill = (active: boolean, disabled = false): React.CSSProperties => ({
-    backgroundColor: active ? ACCENT : '#F7FAFC',
-    border: active ? `1.5px solid ${ACCENT}` : '1px solid #E2E8F0',
-    color: active ? '#FFFFFF' : '#718096',
-    opacity: disabled ? 0.4 : 1,
-  });
-
   return (
-    <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both columns for every tool.">
-      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E2E8F0' }}>
-        <div className="overflow-x-auto">
-          {/* Frequency options sit once in the header as columns (like the Likert tables), so each
-              row is just a circle per option. Satisfaction is a compact 1–5 slider in one column. */}
-          <style>{SLIDER_CSS}</style>
-          <table className="w-full border-collapse" style={{ minWidth: 960 }}>
-            <thead>
-              <tr style={{ backgroundColor: '#F7FAFC' }}>
-                <th rowSpan={2} className="text-left px-4 pt-4 pb-3 align-bottom text-[13px] font-semibold text-[#4A5568]">Tool</th>
-                <th colSpan={frequencyOptions.length} className="px-2 pt-4 pb-1 text-center text-[13px] font-semibold text-[#4A5568]">How often do you use it?</th>
-                <th rowSpan={2} className="text-left px-4 pt-4 pb-3 align-bottom text-[13px] font-semibold text-[#4A5568]" style={{ borderLeft: '1px solid #E2E8F0' }}>
-                  How satisfied are you with it?
-                  <span className="block text-[11px] font-normal text-[#A0AEC0]">Slide from 1 = very dissatisfied to 5 = very satisfied</span>
-                </th>
-              </tr>
-              <tr style={{ backgroundColor: '#F7FAFC' }}>
-                {frequencyOptions.map((f) => (
-                  <th key={f} className="px-2 pt-1 pb-3 text-center align-bottom" style={{ width: 104 }}>
-                    <span className="block text-[12.5px] font-semibold text-[#4A5568] leading-[1.3]">{f}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {tools.map((tool, i) => {
-                const never = freq[tool] === neverLabel;
-                return (
-                  <tr key={tool} style={{ backgroundColor: i % 2 === 1 ? '#EDF2F7' : 'transparent' }}>
-                    <td className="px-4 py-4 text-[14px] font-semibold text-[#2D3748] whitespace-nowrap">{tool}</td>
-                    {frequencyOptions.map((f) => {
-                      const active = freq[tool] === f;
-                      return (
-                        <td key={f} className="text-center align-middle">
-                          <button
-                            type="button"
-                            onClick={() => setFreq(tool, f)}
-                            aria-label={`${tool}: used ${f}`}
-                            aria-pressed={active}
-                            className="w-9 h-9 rounded-full mx-auto flex items-center justify-center transition-all"
-                            style={pill(active)}
-                          >
-                            {active && <Check size={15} strokeWidth={3} />}
-                          </button>
-                        </td>
-                      );
-                    })}
-                    <td className="px-4 py-4" style={{ borderLeft: '1px solid #E2E8F0' }}>
-                      <div className="flex items-center gap-3">
-                        <SatisfactionSlider tool={tool} value={sat[tool]} disabled={never} onChange={(v) => setSat(tool, v)} />
-                        <button type="button" onClick={() => setSat(tool, null)} aria-label={`${tool}: satisfaction not applicable`} aria-pressed={sat[tool] === null} className="h-8 px-2.5 rounded-full flex items-center justify-center text-[11px] font-bold transition-all" style={pill(sat[tool] === null)}>
-                          N/A
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+    <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both questions for every tool.">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        {tools.map((tool) => {
+          const never = freq[tool] === neverLabel;
+          const done = freq[tool] !== undefined && sat[tool] !== undefined;
+          return (
+            <div key={tool} data-tool={tool} className="rounded-xl p-3 sm:p-4" style={{ backgroundColor: '#F7FAFC', border: `1px solid ${done ? PALE_BORDER : '#E2E8F0'}` }}>
+              <p className="flex items-center gap-2 text-[15px] font-bold text-[#1A202C] mb-3">
+                {tool}
+                {done && <Check size={15} strokeWidth={3} style={{ color: ACCENT }} aria-label="answered" />}
+              </p>
+
+              <p className="text-[12.5px] font-semibold text-[#4A5568] mb-1.5">How often do you use it?</p>
+              <SegmentBar
+                stackOnPhone
+                options={frequencyOptions.map((f) => ({
+                  key: f,
+                  text: shortFrequency(f),
+                  ariaLabel: `${tool}: used ${f}`,
+                  active: freq[tool] === f,
+                  onClick: () => setFreq(tool, f),
+                }))}
+              />
+
+              <p className="text-[12.5px] font-semibold text-[#4A5568] mt-3.5 mb-1.5">How satisfied are you with it?</p>
+              <div className="flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <SegmentBar
+                    disabled={never}
+                    options={[1, 2, 3, 4, 5].map((n) => ({
+                      key: String(n),
+                      text: String(n),
+                      ariaLabel: `${tool}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`,
+                      active: sat[tool] === n,
+                      onClick: () => setSat(tool, n),
+                    }))}
+                  />
+                  <div className="flex justify-between gap-2 whitespace-nowrap text-[11px] text-[#A0AEC0] mt-1 px-1" aria-hidden="true">
+                    <span>Very dissatisfied</span>
+                    <span>Very satisfied</span>
+                  </div>
+                </div>
+                <SegmentBar
+                  className="w-[56px] shrink-0"
+                  options={[{ key: 'na', text: 'N/A', ariaLabel: `${tool}: satisfaction not applicable`, active: sat[tool] === null, onClick: () => setSat(tool, null) }]}
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </QuestionCard>
   );
