@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
 import { LIKERT_LABELS, AnswerValue, DONT_KNOW } from '../../data/innovationReadinessQuestions';
 
 /** Colour for unanswered-question highlights. */
@@ -207,20 +207,28 @@ interface ToolUsageQuestionProps {
   id: string;
   label: string;
   invalid?: boolean;
+  /** Tools ticked in the previous question — fixed rows. */
   tools: string[];
+  /** Rows added with "Add another tool": row id → tool name as typed. */
+  extraRows: Record<string, string>;
+  /** Most rows the table may hold, ticked and added together. */
+  maxRows: number;
   frequencyOptions: string[];
   /** tool → frequency label (context only) */
   frequency: AnswerValue;
   /** tool → 1–5 satisfaction, or null for N/A (scored) */
   satisfaction: AnswerValue;
+  onExtraRowsChange: (value: Record<string, string>) => void;
   onFrequencyChange: (value: AnswerValue) => void;
   onSatisfactionChange: (value: AnswerValue) => void;
 }
 
 /** One table, a row per AI tool: a "how often" dropdown, then satisfaction 1–5 and N/A with
  * their labels shown once in the header. A tool used "Never" has nothing to rate: its
- * satisfaction circles grey out and it's recorded as N/A. */
-export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label, invalid, tools, frequencyOptions, frequency, satisfaction, onFrequencyChange, onSatisfactionChange }) => {
+ * satisfaction circles grey out and it's recorded as N/A. Below the ticked tools the respondent
+ * can add rows of their own, typing the tool's name, up to `maxRows` rows in all. Answers are
+ * keyed by tool name, so renaming an added row carries its answers over. */
+export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label, invalid, tools, extraRows, maxRows, frequencyOptions, frequency, satisfaction, onExtraRowsChange, onFrequencyChange, onSatisfactionChange }) => {
   const freq = frequency && typeof frequency === 'object' ? (frequency as Record<string, string>) : {};
   const sat = satisfaction && typeof satisfaction === 'object' ? (satisfaction as Record<string, number | null>) : {};
   const neverLabel = frequencyOptions[0];
@@ -236,6 +244,47 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
     }
   };
   const setSat = (tool: string, v: number | null) => onSatisfactionChange({ ...sat, [tool]: v });
+
+  const extraIds = Object.keys(extraRows);
+  const rowCount = tools.length + extraIds.length;
+  const canAdd = rowCount < maxRows;
+  /** How many rows (ticked or added, other than `exceptId`) already use this name, case ignored. */
+  const nameUses = (name: string, exceptId?: string) => {
+    const key = name.trim().toLowerCase();
+    return (
+      tools.filter((t) => t.toLowerCase() === key).length +
+      extraIds.filter((rid) => rid !== exceptId && extraRows[rid].trim().toLowerCase() === key).length
+    );
+  };
+  /** Moves (or with `to` undefined, drops) a tool's answers when no other row still uses its name. */
+  const moveAnswers = (from: string, to: string | undefined, rowId: string) => {
+    if (!from || nameUses(from, rowId) > 0) return;
+    const shift = (rec: Record<string, unknown>) => {
+      if (!(from in rec)) return null;
+      const { [from]: v, ...rest } = rec;
+      return to && !(to in rest) ? { ...rest, [to]: v } : rest;
+    };
+    const f = shift(freq);
+    const s = shift(sat);
+    if (f) onFrequencyChange(f as AnswerValue);
+    if (s) onSatisfactionChange(s as AnswerValue);
+  };
+  const addRow = () => {
+    if (!canAdd) return;
+    onExtraRowsChange({ ...extraRows, [`row${Date.now().toString(36)}`]: '' });
+  };
+  const renameRow = (rowId: string, name: string) => {
+    const from = extraRows[rowId].trim();
+    const to = name.trim();
+    if (from !== to && to && nameUses(to, rowId) === 0) moveAnswers(from, to, rowId);
+    else if (from !== to) moveAnswers(from, undefined, rowId);
+    onExtraRowsChange({ ...extraRows, [rowId]: name });
+  };
+  const removeRow = (rowId: string) => {
+    moveAnswers(extraRows[rowId].trim(), undefined, rowId);
+    const { [rowId]: _gone, ...rest } = extraRows;
+    onExtraRowsChange(rest);
+  };
 
   const circle = (active: boolean, ariaLabel: string, onClick: () => void, disabled = false, content: React.ReactNode = null) => (
     <button
@@ -260,8 +309,57 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
   const colHead = 'px-1 pt-1 pb-3 text-center align-bottom text-[12px] font-semibold text-[#4A5568] leading-[1.3]';
   const divider = { borderLeft: '1px solid #E2E8F0' };
 
+  /** One table row. `tool` is the name its answers are stored under — blank for an added row with
+   * no usable name yet, which keeps its dropdown and circles disabled until it has one. */
+  const renderRow = (key: string, tool: string, i: number, nameCell: React.ReactNode, nameInvalid = false, note?: string) => {
+    const unnamed = !tool;
+    const never = !unnamed && freq[tool] === neverLabel;
+    const rowMissing = invalid && (nameInvalid || (!unnamed && (freq[tool] === undefined || sat[tool] === undefined)));
+    const who = tool || 'Added tool';
+    return (
+      <tr
+        key={key}
+        data-qid={`tool:${tool || key}`}
+        style={{ backgroundColor: rowMissing ? 'rgba(197,48,48,0.06)' : i % 2 === 1 ? '#EDF2F7' : 'transparent', scrollMarginTop: 96 }}
+      >
+        <td className="pl-5 pr-2 py-5 align-middle text-[14px] font-semibold text-[#2D3748]" style={{ borderLeft: rowMissing ? `3px solid ${ERROR}` : '3px solid transparent' }}>
+          {nameCell}
+          {note && <p className="text-[11.5px] font-semibold mt-1" style={{ color: ERROR }}>{note}</p>}
+        </td>
+        <td className="px-4 align-middle">
+          <select
+            value={unnamed ? '' : freq[tool] ?? ''}
+            disabled={unnamed}
+            onChange={(e) => setFreq(tool, e.target.value)}
+            aria-label={`${who}: how often`}
+            className="w-full rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            style={{
+              border: `1.5px solid ${!unnamed && freq[tool] ? ACCENT : PALE_BORDER}`,
+              backgroundColor: !unnamed && freq[tool] ? hexA(ACCENT, 0.08) : '#FFFFFF',
+              color: !unnamed && freq[tool] ? DARK : '#A0AEC0',
+              fontWeight: !unnamed && freq[tool] ? 600 : 400,
+            }}
+          >
+            <option value="" disabled>{unnamed ? 'Name the tool first' : 'Select how often…'}</option>
+            {frequencyOptions.map((f) => (
+              <option key={f} value={f} style={{ color: '#2D3748', fontWeight: 400 }}>{f}</option>
+            ))}
+          </select>
+        </td>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <td key={n} className="text-center align-middle" style={n === 1 ? divider : undefined}>
+            {circle(!unnamed && sat[tool] === n, `${who}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`, () => setSat(tool, n), unnamed || never, n)}
+          </td>
+        ))}
+        <td className="text-center align-middle">
+          {circle(!unnamed && sat[tool] === null, `${who}: satisfaction not applicable`, () => setSat(tool, null), unnamed, <>&ndash;</>)}
+        </td>
+      </tr>
+    );
+  };
+
   return (
-    <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both questions for every tool.">
+    <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both questions for every tool, and give each added tool a name.">
       <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E2E8F0' }}>
         <div className="overflow-x-auto">
           {/* Fixed layout with set column shares, so the satisfaction circles get as much room as
@@ -290,51 +388,57 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
               </tr>
             </thead>
             <tbody>
-              {tools.map((tool, i) => {
-                const never = freq[tool] === neverLabel;
-                const rowMissing = invalid && (freq[tool] === undefined || sat[tool] === undefined);
-                return (
-                  <tr
-                    key={tool}
-                    data-qid={`tool:${tool}`}
-                    style={{ backgroundColor: rowMissing ? 'rgba(197,48,48,0.06)' : i % 2 === 1 ? '#EDF2F7' : 'transparent', scrollMarginTop: 96 }}
-                  >
-                    <td className="px-5 py-5 align-middle text-[14px] font-semibold text-[#2D3748]" style={{ borderLeft: rowMissing ? `3px solid ${ERROR}` : '3px solid transparent' }}>
-                      {tool}
-                    </td>
-                    <td className="px-4 align-middle">
-                      <select
-                        value={freq[tool] ?? ''}
-                        onChange={(e) => setFreq(tool, e.target.value)}
-                        aria-label={`${tool}: how often`}
-                        className="w-full rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none cursor-pointer"
-                        style={{
-                          border: `1.5px solid ${freq[tool] ? ACCENT : PALE_BORDER}`,
-                          backgroundColor: freq[tool] ? hexA(ACCENT, 0.08) : '#FFFFFF',
-                          color: freq[tool] ? DARK : '#A0AEC0',
-                          fontWeight: freq[tool] ? 600 : 400,
-                        }}
-                      >
-                        <option value="" disabled>Select how often…</option>
-                        {frequencyOptions.map((f) => (
-                          <option key={f} value={f} style={{ color: '#2D3748', fontWeight: 400 }}>{f}</option>
-                        ))}
-                      </select>
-                    </td>
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <td key={n} className="text-center align-middle" style={n === 1 ? divider : undefined}>
-                        {circle(sat[tool] === n, `${tool}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`, () => setSat(tool, n), never, n)}
-                      </td>
-                    ))}
-                    <td className="text-center align-middle">
-                      {circle(sat[tool] === null, `${tool}: satisfaction not applicable`, () => setSat(tool, null), false, <>&ndash;</>)}
-                    </td>
-                  </tr>
+              {tools.map((tool, i) => renderRow(tool, tool, i, <span>{tool}</span>))}
+              {extraIds.map((rowId, j) => {
+                const name = extraRows[rowId].trim();
+                const duplicate = !!name && nameUses(name, rowId) > 0;
+                const nameMissing = invalid && (!name || duplicate);
+                return renderRow(
+                  rowId,
+                  duplicate ? '' : name,
+                  tools.length + j,
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={extraRows[rowId]}
+                      onChange={(e) => renameRow(rowId, e.target.value)}
+                      placeholder="Tool name"
+                      aria-label={`Added tool ${j + 1}: name`}
+                      maxLength={60}
+                      className="min-w-0 flex-1 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-[#2D3748] focus:outline-none"
+                      style={{ border: `1.5px solid ${nameMissing ? ERROR : name ? ACCENT : PALE_BORDER}`, backgroundColor: '#FFFFFF' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeRow(rowId)}
+                      aria-label={`Remove added tool ${j + 1}`}
+                      title="Remove this row"
+                      className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[#718096] hover:bg-[#EDF2F7] hover:text-[#2D3748] transition-colors"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>,
+                  nameMissing,
+                  duplicate ? 'This tool is already in the table.' : undefined,
                 );
               })}
             </tbody>
           </table>
         </div>
+      </div>
+      <div className="flex items-center gap-3 mt-3">
+        <button
+          type="button"
+          onClick={addRow}
+          disabled={!canAdd}
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold px-3.5 py-2 rounded-full transition-colors hover:bg-[#EDF2F7] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+          style={{ color: DARK, border: `1px solid ${PALE_BORDER}` }}
+        >
+          <Plus size={15} /> Add another tool
+        </button>
+        <span className="text-[12px] text-[#718096]">
+          {canAdd ? `${rowCount} of ${maxRows} rows` : `${maxRows} of ${maxRows} rows — that's the most you can add`}
+        </span>
       </div>
     </QuestionCard>
   );

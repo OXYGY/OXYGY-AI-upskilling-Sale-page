@@ -9,6 +9,9 @@ import {
   SurveyQuestion,
   TOOL_FREQUENCY_OPTIONS,
   toolUsageItems,
+  baseToolItems,
+  extraToolRows,
+  MAX_RATED_TOOLS,
   missingAnswers,
 } from '../../data/innovationReadinessQuestions';
 import { ProgressBar } from './ProgressBar';
@@ -34,12 +37,14 @@ function groupQuestions(questions: SurveyQuestion[]): RenderGroup[] {
   return groups;
 }
 
-/** Drops ratings for tools the respondent later unticked, so they aren't scored. */
+/** Drops ratings for tools the respondent later unticked or removed, so they aren't scored. */
 function pruneUntickedTools(answers: SurveyAnswers): SurveyAnswers {
   const pruned = { ...answers };
   for (const q of QUESTION_BANK) {
     if (q.type !== 'tool_usage' || !q.itemsFrom) continue;
     const keep = new Set(toolUsageItems(q, answers));
+    // With no tools ticked the question was skipped, so rows added to it go too.
+    if (keep.size === 0) delete pruned[`${q.id}_extra`];
     for (const id of [q.id, `${q.id}_frequency`]) {
       const v = pruned[id];
       if (v && typeof v === 'object' && !Array.isArray(v)) {
@@ -155,7 +160,10 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
                 id={q.id}
                 invalid={missingSet.has(q.id)}
                 label={q.label}
-                tools={toolUsageItems(q, answers)}
+                tools={baseToolItems(q, answers)}
+                extraRows={extraToolRows(q, answers)}
+                maxRows={MAX_RATED_TOOLS}
+                onExtraRowsChange={(v) => setAnswer(`${q.id}_extra`, v)}
                 frequencyOptions={TOOL_FREQUENCY_OPTIONS}
                 frequency={answers[`${q.id}_frequency`]}
                 satisfaction={answers[q.id]}

@@ -197,7 +197,8 @@ export const QUESTION_BANK: SurveyQuestion[] = [
 /** Rows for a tool_usage question: the tools ticked in its `itemsFrom` question, with
  * "Other (please specify)" replaced by each tool the respondent typed (comma-separated), capped
  * at MAX_RATED_TOOLS rows in total. */
-export function toolUsageItems(q: SurveyQuestion, answers: SurveyAnswers): string[] {
+/** The tools ticked in the `itemsFrom` question, with "Other" expanded to the names typed for it. */
+export function baseToolItems(q: SurveyQuestion, answers: SurveyAnswers): string[] {
   if (!q.itemsFrom) return q.multiItems ?? [];
   const picked = answers[q.itemsFrom];
   if (!Array.isArray(picked)) return [];
@@ -208,6 +209,21 @@ export function toolUsageItems(q: SurveyQuestion, answers: SurveyAnswers): strin
     .filter((t) => t !== NO_AI_TOOLS)
     .flatMap((t) => (/please specify/i.test(t) ? otherNames : [t]));
   return [...new Set(rows)].slice(0, MAX_RATED_TOOLS);
+}
+
+/** Rows the respondent added with "Add another tool": row id → tool name as typed (may be blank). */
+export function extraToolRows(q: SurveyQuestion, answers: SurveyAnswers): Record<string, string> {
+  const v = answers[`${q.id}_extra`];
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, string>) : {};
+}
+
+/** Every tool to rate: the ticked ones, then any named added rows, capped at MAX_RATED_TOOLS.
+ * Empty when no tools were ticked (e.g. "I don't use any AI tools"), which hides the question. */
+export function toolUsageItems(q: SurveyQuestion, answers: SurveyAnswers): string[] {
+  const base = baseToolItems(q, answers);
+  if (base.length === 0) return [];
+  const extras = Object.values(extraToolRows(q, answers)).map((n) => n.trim()).filter(Boolean);
+  return [...new Set([...base, ...extras])].slice(0, MAX_RATED_TOOLS);
 }
 
 const isBlank = (v: AnswerValue) => typeof v !== 'string' || v.trim() === '';
@@ -239,7 +255,15 @@ export function missingAnswers(questions: SurveyQuestion[], answers: SurveyAnswe
       case 'tool_usage': {
         const freq = (answers[`${q.id}_frequency`] ?? {}) as Record<string, unknown>;
         const sat = (v ?? {}) as Record<string, unknown>;
-        if (toolUsageItems(q, answers).some((t) => freq[t] === undefined || sat[t] === undefined)) missing.push(q.id);
+        // An added row needs a name that isn't already in the table.
+        const seen = new Set(baseToolItems(q, answers).map((t) => t.toLowerCase()));
+        const badExtra = Object.values(extraToolRows(q, answers)).some((n) => {
+          const key = n.trim().toLowerCase();
+          if (!key || seen.has(key)) return true;
+          seen.add(key);
+          return false;
+        });
+        if (badExtra || toolUsageItems(q, answers).some((t) => freq[t] === undefined || sat[t] === undefined)) missing.push(q.id);
         break;
       }
       case 'likert_multi': {
