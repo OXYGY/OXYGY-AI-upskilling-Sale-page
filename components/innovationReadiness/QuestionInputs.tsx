@@ -252,7 +252,7 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
         opacity: disabled && !active ? 0.35 : 1,
       }}
     >
-      {active ? <Check size={15} strokeWidth={3} /> : content}
+      {content ?? (active ? <Check size={15} strokeWidth={3} /> : null)}
     </button>
   );
 
@@ -268,10 +268,10 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
               the tool name and dropdown instead of being squeezed to the right. */}
           <table className="w-full border-collapse" style={{ minWidth: 760, tableLayout: 'fixed' }}>
             <colgroup>
-              <col style={{ width: '22%' }} />
-              <col style={{ width: '26%' }} />
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '20%' }} />
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <col key={n} style={{ width: `${52 / 6}%` }} />
+                <col key={n} style={{ width: `${60 / 6}%` }} />
               ))}
             </colgroup>
             <thead>
@@ -280,12 +280,11 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
                 <th rowSpan={2} className="text-left px-4 pb-3 align-bottom text-[13px] font-bold text-[#2D3748]">How often do you use it?</th>
                 <th colSpan={6} className={groupHead} style={divider}>
                   How satisfied are you with it?
-                  <span className="block text-[11.5px] font-normal text-[#718096]">1 = very dissatisfied, 5 = very satisfied</span>
                 </th>
               </tr>
               <tr style={{ backgroundColor: '#F7FAFC' }}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <th key={n} className={colHead} style={n === 1 ? divider : undefined}>{n}</th>
+                  <th key={n} className={colHead} style={n === 1 ? divider : undefined}>{SATISFACTION_LABELS[n - 1]}</th>
                 ))}
                 <th className={`${colHead} uppercase text-[#A0AEC0]`}>N/A</th>
               </tr>
@@ -308,7 +307,7 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
                         value={freq[tool] ?? ''}
                         onChange={(e) => setFreq(tool, e.target.value)}
                         aria-label={`${tool}: how often`}
-                        className="w-full rounded-lg px-3 py-2.5 text-[14px] focus:outline-none cursor-pointer"
+                        className="w-full rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none cursor-pointer"
                         style={{
                           border: `1.5px solid ${freq[tool] ? ACCENT : PALE_BORDER}`,
                           backgroundColor: freq[tool] ? hexA(ACCENT, 0.08) : '#FFFFFF',
@@ -324,7 +323,7 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
                     </td>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <td key={n} className="text-center align-middle" style={n === 1 ? divider : undefined}>
-                        {circle(sat[tool] === n, `${tool}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`, () => setSat(tool, n), never)}
+                        {circle(sat[tool] === n, `${tool}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`, () => setSat(tool, n), never, n)}
                       </td>
                     ))}
                     <td className="text-center align-middle">
