@@ -239,15 +239,24 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
     <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both columns for every tool.">
       <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E2E8F0' }}>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse" style={{ minWidth: 900 }}>
+          {/* Frequency options sit once in the header as columns (like the Likert tables), so each
+              row is just a circle per option. Satisfaction keeps its 1–5 buttons in one column. */}
+          <table className="w-full border-collapse" style={{ minWidth: 1040 }}>
             <thead>
               <tr style={{ backgroundColor: '#F7FAFC' }}>
-                <th className="text-left px-4 py-3 text-[13px] font-semibold text-[#4A5568]">Tool</th>
-                <th className="text-left px-4 py-3 text-[13px] font-semibold text-[#4A5568]">How often do you use it?</th>
-                <th className="text-left px-4 py-3 text-[13px] font-semibold text-[#4A5568]">
+                <th rowSpan={2} className="text-left px-4 pt-4 pb-3 align-bottom text-[13px] font-semibold text-[#4A5568]">Tool</th>
+                <th colSpan={frequencyOptions.length} className="px-2 pt-4 pb-1 text-center text-[13px] font-semibold text-[#4A5568]">How often do you use it?</th>
+                <th rowSpan={2} className="text-left px-4 pt-4 pb-3 align-bottom text-[13px] font-semibold text-[#4A5568]" style={{ borderLeft: '1px solid #E2E8F0' }}>
                   How satisfied are you with it?
                   <span className="block text-[11px] font-normal text-[#A0AEC0]">1 = very dissatisfied, 5 = very satisfied</span>
                 </th>
+              </tr>
+              <tr style={{ backgroundColor: '#F7FAFC' }}>
+                {frequencyOptions.map((f) => (
+                  <th key={f} className="px-2 pt-1 pb-3 text-center align-bottom" style={{ width: 104 }}>
+                    <span className="block text-[12.5px] font-semibold text-[#4A5568] leading-[1.3]">{f}</span>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -256,16 +265,24 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
                 return (
                   <tr key={tool} style={{ backgroundColor: i % 2 === 1 ? '#EDF2F7' : 'transparent' }}>
                     <td className="px-4 py-4 text-[14px] font-semibold text-[#2D3748] whitespace-nowrap">{tool}</td>
-                    <td className="px-4 py-4">
-                      <div className="flex flex-wrap gap-1.5">
-                        {frequencyOptions.map((f) => (
-                          <button key={f} type="button" onClick={() => setFreq(tool, f)} aria-label={`${tool}: used ${f}`} className="rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all" style={pill(freq[tool] === f)}>
-                            {f}
+                    {frequencyOptions.map((f) => {
+                      const active = freq[tool] === f;
+                      return (
+                        <td key={f} className="text-center align-middle">
+                          <button
+                            type="button"
+                            onClick={() => setFreq(tool, f)}
+                            aria-label={`${tool}: used ${f}`}
+                            aria-pressed={active}
+                            className="w-9 h-9 rounded-full mx-auto flex items-center justify-center transition-all"
+                            style={pill(active)}
+                          >
+                            {active && <Check size={15} strokeWidth={3} />}
                           </button>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4">
+                        </td>
+                      );
+                    })}
+                    <td className="px-4 py-4" style={{ borderLeft: '1px solid #E2E8F0' }}>
                       <div className="flex gap-1.5">
                         {[1, 2, 3, 4, 5].map((score) => (
                           <button key={score} type="button" disabled={never} onClick={() => setSat(tool, score)} aria-label={`${tool}: satisfaction ${score}`} className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold transition-all" style={pill(sat[tool] === score, never)}>
