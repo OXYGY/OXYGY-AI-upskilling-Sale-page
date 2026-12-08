@@ -217,9 +217,9 @@ interface ToolUsageQuestionProps {
   onSatisfactionChange: (value: AnswerValue) => void;
 }
 
-/** Two standard Likert tables, a row per AI tool, so each scale's labels appear once: how often
- * the tool is used, then how satisfied the respondent is with it. A tool used "Never" has nothing
- * to rate: it's recorded as N/A and left out of the satisfaction table. */
+/** One table, a row per AI tool: a "how often" dropdown, then satisfaction 1–5 and N/A with
+ * their labels shown once in the header. A tool used "Never" has nothing to rate: its
+ * satisfaction circles grey out and it's recorded as N/A. */
 export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label, invalid, tools, frequencyOptions, frequency, satisfaction, onFrequencyChange, onSatisfactionChange }) => {
   const freq = frequency && typeof frequency === 'object' ? (frequency as Record<string, string>) : {};
   const sat = satisfaction && typeof satisfaction === 'object' ? (satisfaction as Record<string, number | null>) : {};
@@ -235,37 +235,99 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
       onSatisfactionChange(rest);
     }
   };
+  const setSat = (tool: string, v: number | null) => onSatisfactionChange({ ...sat, [tool]: v });
 
-  const freqRows: LikertTableRow[] = tools.map((tool) => {
-    const i = frequencyOptions.indexOf(freq[tool]);
-    return { id: `freq:${tool}`, label: tool, value: i >= 0 ? i + 1 : undefined, invalid: invalid && i < 0 };
-  });
-  const ratedTools = tools.filter((tool) => freq[tool] !== neverLabel);
-  const satRows: LikertTableRow[] = ratedTools.map((tool) => ({
-    id: `sat:${tool}`,
-    label: tool,
-    value: sat[tool],
-    allowNotApplicable: true,
-    invalid: invalid && sat[tool] === undefined,
-  }));
+  const circle = (active: boolean, ariaLabel: string, onClick: () => void, disabled = false, content: React.ReactNode = null) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-label={ariaLabel}
+      aria-pressed={active}
+      className="w-9 h-9 rounded-full mx-auto flex items-center justify-center text-[12px] font-bold transition-all disabled:cursor-not-allowed"
+      style={{
+        backgroundColor: active ? ACCENT : '#F7FAFC',
+        border: active ? `1.5px solid ${ACCENT}` : '1px solid #E2E8F0',
+        color: active ? '#FFFFFF' : '#A0AEC0',
+        opacity: disabled && !active ? 0.35 : 1,
+      }}
+    >
+      {active ? <Check size={15} strokeWidth={3} /> : content}
+    </button>
+  );
 
-  const onRowChange = (rowId: string, value: AnswerValue) => {
-    const [kind, ...rest] = rowId.split(':');
-    const tool = rest.join(':');
-    if (kind === 'freq' && typeof value === 'number') setFreq(tool, frequencyOptions[value - 1]);
-    if (kind === 'sat') onSatisfactionChange({ ...sat, [tool]: typeof value === 'number' ? value : null });
-  };
+  const groupHead = 'px-2 pt-4 pb-1 text-center text-[13px] font-bold text-[#2D3748]';
+  const colHead = 'px-1 pt-1 pb-3 text-center align-bottom text-[12px] font-semibold text-[#4A5568] leading-[1.3]';
+  const divider = { borderLeft: '1px solid #E2E8F0' };
 
   return (
     <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both questions for every tool.">
-      <p className="text-[13.5px] font-semibold text-[#4A5568] mb-2">How often do you use each tool?</p>
-      <LikertTable rows={freqRows} labels={frequencyOptions} onChange={onRowChange} />
-      {satRows.length > 0 && (
-        <>
-          <p className="text-[13.5px] font-semibold text-[#4A5568] mt-5 mb-2">How satisfied are you with each tool?</p>
-          <LikertTable rows={satRows} labels={SATISFACTION_LABELS} onChange={onRowChange} />
-        </>
-      )}
+      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E2E8F0' }}>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse" style={{ minWidth: 720 }}>
+            <thead>
+              <tr style={{ backgroundColor: '#F7FAFC' }}>
+                <th rowSpan={2} className="text-left px-5 pb-3 align-bottom text-[13px] font-semibold text-[#4A5568]">Tool</th>
+                <th rowSpan={2} className="text-left px-3 pb-3 align-bottom text-[13px] font-bold text-[#2D3748]" style={{ width: 250 }}>How often do you use it?</th>
+                <th colSpan={6} className={groupHead} style={divider}>
+                  How satisfied are you with it?
+                  <span className="block text-[11.5px] font-normal text-[#718096]">1 = very dissatisfied, 5 = very satisfied</span>
+                </th>
+              </tr>
+              <tr style={{ backgroundColor: '#F7FAFC' }}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <th key={n} className={colHead} style={{ width: 50, ...(n === 1 ? divider : {}) }}>{n}</th>
+                ))}
+                <th className={`${colHead} uppercase text-[#A0AEC0]`} style={{ width: 54 }}>N/A</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tools.map((tool, i) => {
+                const never = freq[tool] === neverLabel;
+                const rowMissing = invalid && (freq[tool] === undefined || sat[tool] === undefined);
+                return (
+                  <tr
+                    key={tool}
+                    data-qid={`tool:${tool}`}
+                    style={{ backgroundColor: rowMissing ? 'rgba(197,48,48,0.06)' : i % 2 === 1 ? '#EDF2F7' : 'transparent', scrollMarginTop: 96 }}
+                  >
+                    <td className="px-5 py-5 align-middle text-[14px] font-semibold text-[#2D3748]" style={{ borderLeft: rowMissing ? `3px solid ${ERROR}` : '3px solid transparent' }}>
+                      {tool}
+                    </td>
+                    <td className="px-3 align-middle">
+                      <select
+                        value={freq[tool] ?? ''}
+                        onChange={(e) => setFreq(tool, e.target.value)}
+                        aria-label={`${tool}: how often`}
+                        className="w-full rounded-lg px-3 py-2.5 text-[14px] focus:outline-none cursor-pointer"
+                        style={{
+                          border: `1.5px solid ${freq[tool] ? ACCENT : PALE_BORDER}`,
+                          backgroundColor: freq[tool] ? hexA(ACCENT, 0.08) : '#FFFFFF',
+                          color: freq[tool] ? DARK : '#A0AEC0',
+                          fontWeight: freq[tool] ? 600 : 400,
+                        }}
+                      >
+                        <option value="" disabled>Select how often…</option>
+                        {frequencyOptions.map((f) => (
+                          <option key={f} value={f} style={{ color: '#2D3748', fontWeight: 400 }}>{f}</option>
+                        ))}
+                      </select>
+                    </td>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <td key={n} className="text-center align-middle" style={n === 1 ? divider : undefined}>
+                        {circle(sat[tool] === n, `${tool}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`, () => setSat(tool, n), never)}
+                      </td>
+                    ))}
+                    <td className="text-center align-middle">
+                      {circle(sat[tool] === null, `${tool}: satisfaction not applicable`, () => setSat(tool, null), false, <>&ndash;</>)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </QuestionCard>
   );
 };
