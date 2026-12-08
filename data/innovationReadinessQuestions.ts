@@ -135,10 +135,15 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'demo_location', category: 'demographics', type: 'open_text', scored: false, label: 'Where are you based?' },
 
   // ---------------- AI Proficiency & Perceptions (respondent profile — not scored) ----------------
-  // Self-reported, so never scored: nobody is penalised for not using AI yet (3 Dec review).
+  // Self-reported, so not scored: nobody is penalised for not using AI yet (3 Dec review). The one
+  // exception is rt_tool_satisfaction, moved here from Resources & Teamwork (see its comment).
   // Used to slice and interpret the two axis scores, e.g. proficiency by department.
   // GUESS (see file header, point 6): placeholder tool list — customise per client.
   { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', exclusiveOption: NO_AI_TOOLS, otherHint: `Add up to ${MAX_RATED_TOOLS} tools, separated by commas.`, label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)', NO_AI_TOOLS] },
+  // Rows come from the tools ticked just above (see file header, point 3). Asked here, straight
+  // after the tool list, but still scored under Work Environment as before — the one scored item
+  // in this section.
+  { id: 'rt_tool_satisfaction', category: 'aiProficiencyPerceptions', type: 'tool_usage', scored: true, axis: 'workEnvironment', allowNotApplicable: true, itemsFrom: 'prof_tools_used', label: 'For each AI tool you said you use, how often do you use it, and how satisfied are you with it?' },
   { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, subgroup: 'AI Proficiency', scale: FREQUENCY_LABELS, label: 'How often do you use AI tools (above) to complete tasks at work?' },
   { id: 'lit_prompting', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
   { id: 'lit_tool_fit', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
@@ -185,8 +190,6 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'rt_trust', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I feel safe sharing ideas openly with my team' },
   { id: 'rt_trust_management', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I feel safe sharing ideas openly with management' },
   { id: 'rt_team_idea_generation', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are effective at generating and developing new ideas together' },
-  // Rows come from the tools ticked in prof_tools_used (see file header, point 3).
-  { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'tool_usage', scored: true, allowNotApplicable: true, itemsFrom: 'prof_tools_used', label: 'For each AI tool you said you use, how often do you use it, and how satisfied are you with it?' },
 ];
 
 
