@@ -207,40 +207,39 @@ const SATISFACTION_LABELS = ['Very dissatisfied', 'Dissatisfied', 'Neutral', 'Sa
 const shortFrequency = (f: string) =>
   ({ 'Less than once a month': 'Less than monthly', 'At least once a month': 'Monthly', 'At least once a week': 'Weekly', 'At least once a day': 'Daily' } as Record<string, string>)[f] ?? f;
 
-interface SegmentOption {
+interface DotOption {
   key: string;
-  text: string;
+  /** Shown inside the circle (e.g. "1"); a tick is shown instead when selected and empty. */
+  content?: string;
+  /** Small label under the circle. */
+  caption?: string;
   ariaLabel: string;
   active: boolean;
   onClick: () => void;
 }
 
-/** A joined row of buttons (one choice). The chosen segment is filled dark. With `stackOnPhone`,
- * the segments stack into a list on narrow screens so long labels never get cut off. */
-const SegmentBar: React.FC<{ options: SegmentOption[]; disabled?: boolean; className?: string; stackOnPhone?: boolean }> = ({ options, disabled, className = '', stackOnPhone }) => (
-  <div
-    className={`flex overflow-hidden ${stackOnPhone ? 'flex-col rounded-xl sm:flex-row sm:rounded-full' : 'rounded-full'} ${className}`}
-    style={{ border: `1px solid ${PALE_BORDER}`, opacity: disabled ? 0.4 : 1 }}
-  >
-    {options.map((o, i) => (
-      <button
-        key={o.key}
-        type="button"
-        disabled={disabled}
-        onClick={o.onClick}
-        aria-label={o.ariaLabel}
-        aria-pressed={o.active}
-        className={`flex-1 min-w-0 px-2 py-2 text-[12.5px] font-semibold leading-[1.2] transition-colors disabled:cursor-not-allowed ${
-          i === 0 ? '' : stackOnPhone ? 'border-t sm:border-t-0 sm:border-l' : 'border-l'
-        }`}
-        style={{
-          backgroundColor: o.active ? DARK : '#FFFFFF',
-          color: o.active ? '#FFFFFF' : '#4A5568',
-          borderColor: PALE_BORDER,
-        }}
-      >
-        {o.text}
-      </button>
+/** A compact Likert row: small circles in a line, one choice, the chosen one filled. */
+const LikertDots: React.FC<{ options: DotOption[]; disabled?: boolean }> = ({ options, disabled }) => (
+  <div className="flex items-start" style={{ opacity: disabled ? 0.4 : 1 }}>
+    {options.map((o) => (
+      <div key={o.key} className="flex-1 min-w-0 flex flex-col items-center">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={o.onClick}
+          aria-label={o.ariaLabel}
+          aria-pressed={o.active}
+          className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full flex items-center justify-center text-[11px] sm:text-[12.5px] font-bold transition-all disabled:cursor-not-allowed"
+          style={{
+            backgroundColor: o.active ? ACCENT : '#FFFFFF',
+            border: o.active ? `1.5px solid ${ACCENT}` : `1px solid ${PALE_BORDER}`,
+            color: o.active ? '#FFFFFF' : '#A0AEC0',
+          }}
+        >
+          {o.content ?? (o.active ? <Check size={14} strokeWidth={3} /> : null)}
+        </button>
+        {o.caption && <span className="mt-1 text-[11px] leading-[1.2] text-center text-[#718096]">{o.caption}</span>}
+      </div>
     ))}
   </div>
 );
@@ -259,7 +258,8 @@ interface ToolUsageQuestionProps {
   onSatisfactionChange: (value: AnswerValue) => void;
 }
 
-/** One compact card per AI tool: how often it's used, and how satisfied the respondent is with it.
+/** One compact card per AI tool, stacked: how often it's used and how satisfied the respondent is,
+ * each as a small row of Likert circles.
  * Choosing "Never" sets satisfaction to N/A and greys out the 1–5 bar, since there's nothing to rate. */
 export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label, invalid, tools, frequencyOptions, frequency, satisfaction, onFrequencyChange, onSatisfactionChange }) => {
   const freq = frequency && typeof frequency === 'object' ? (frequency as Record<string, string>) : {};
@@ -274,51 +274,60 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
 
   return (
     <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both questions for every tool.">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div className="space-y-2.5">
         {tools.map((tool) => {
           const never = freq[tool] === neverLabel;
           const done = freq[tool] !== undefined && sat[tool] !== undefined;
           return (
-            <div key={tool} data-tool={tool} className="rounded-xl p-3 sm:p-4" style={{ backgroundColor: '#F7FAFC', border: `1px solid ${done ? PALE_BORDER : '#E2E8F0'}` }}>
-              <p className="flex items-center gap-2 text-[15px] font-bold text-[#1A202C] mb-3">
+            <div
+              key={tool}
+              data-tool={tool}
+              className="rounded-xl px-4 py-3 flex flex-col md:flex-row md:items-center gap-3 md:gap-6"
+              style={{ backgroundColor: '#F7FAFC', border: `1px solid ${done ? PALE_BORDER : '#E2E8F0'}` }}
+            >
+              <p className="md:w-[170px] shrink-0 flex items-center gap-2 text-[15px] font-bold text-[#1A202C]">
                 {tool}
                 {done && <Check size={15} strokeWidth={3} style={{ color: ACCENT }} aria-label="answered" />}
               </p>
 
-              <p className="text-[12.5px] font-semibold text-[#4A5568] mb-1.5">How often do you use it?</p>
-              <SegmentBar
-                stackOnPhone
-                options={frequencyOptions.map((f) => ({
-                  key: f,
-                  text: shortFrequency(f),
-                  ariaLabel: `${tool}: used ${f}`,
-                  active: freq[tool] === f,
-                  onClick: () => setFreq(tool, f),
-                }))}
-              />
-
-              <p className="text-[12.5px] font-semibold text-[#4A5568] mt-3.5 mb-1.5">How satisfied are you with it?</p>
-              <div className="flex items-start gap-2">
-                <div className="flex-1 min-w-0">
-                  <SegmentBar
-                    disabled={never}
-                    options={[1, 2, 3, 4, 5].map((n) => ({
-                      key: String(n),
-                      text: String(n),
-                      ariaLabel: `${tool}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`,
-                      active: sat[tool] === n,
-                      onClick: () => setSat(tool, n),
-                    }))}
-                  />
-                  <div className="flex justify-between gap-2 whitespace-nowrap text-[11px] text-[#A0AEC0] mt-1 px-1" aria-hidden="true">
-                    <span>Very dissatisfied</span>
-                    <span>Very satisfied</span>
-                  </div>
-                </div>
-                <SegmentBar
-                  className="w-[56px] shrink-0"
-                  options={[{ key: 'na', text: 'N/A', ariaLabel: `${tool}: satisfaction not applicable`, active: sat[tool] === null, onClick: () => setSat(tool, null) }]}
+              <div className="md:flex-[5] min-w-0">
+                <p className="text-[12px] font-semibold text-[#4A5568] mb-1.5">How often do you use it?</p>
+                <LikertDots
+                  options={frequencyOptions.map((f) => ({
+                    key: f,
+                    caption: shortFrequency(f),
+                    ariaLabel: `${tool}: used ${f}`,
+                    active: freq[tool] === f,
+                    onClick: () => setFreq(tool, f),
+                  }))}
                 />
+              </div>
+
+              <div className="hidden md:block w-px self-stretch" style={{ backgroundColor: '#E2E8F0' }} />
+
+              <div className="md:flex-[4] min-w-0">
+                <p className="text-[12px] font-semibold text-[#4A5568] mb-1.5">How satisfied are you with it?</p>
+                <div className="flex items-start gap-1">
+                  <div className="flex-1 min-w-0">
+                    <LikertDots
+                      disabled={never}
+                      options={[1, 2, 3, 4, 5].map((n) => ({
+                        key: String(n),
+                        content: String(n),
+                        ariaLabel: `${tool}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`,
+                        active: sat[tool] === n,
+                        onClick: () => setSat(tool, n),
+                      }))}
+                    />
+                    <div className="flex justify-between gap-2 whitespace-nowrap text-[11px] text-[#718096] mt-1" aria-hidden="true">
+                      <span>Very dissatisfied</span>
+                      <span>Very satisfied</span>
+                    </div>
+                  </div>
+                  <LikertDots
+                    options={[{ key: 'na', content: 'N/A', ariaLabel: `${tool}: satisfaction not applicable`, active: sat[tool] === null, onClick: () => setSat(tool, null) }]}
+                  />
+                </div>
               </div>
             </div>
           );
