@@ -203,47 +203,6 @@ export const LikertMultiQuestion: React.FC<LikertMultiQuestionProps> = ({ id, la
 
 const SATISFACTION_LABELS = ['Very dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very satisfied'];
 
-/** Short button text for the frequency scale; the stored answer is still the full label. */
-const shortFrequency = (f: string) =>
-  ({ 'Less than once a month': 'Less than monthly', 'At least once a month': 'Monthly', 'At least once a week': 'Weekly', 'At least once a day': 'Daily' } as Record<string, string>)[f] ?? f;
-
-interface DotOption {
-  key: string;
-  /** Shown inside the circle (e.g. "1"); a tick is shown instead when selected and empty. */
-  content?: string;
-  /** Small label under the circle. */
-  caption?: string;
-  ariaLabel: string;
-  active: boolean;
-  onClick: () => void;
-}
-
-/** A compact Likert row: small circles in a line, one choice, the chosen one filled. */
-const LikertDots: React.FC<{ options: DotOption[]; disabled?: boolean }> = ({ options, disabled }) => (
-  <div className="flex items-start" style={{ opacity: disabled ? 0.4 : 1 }}>
-    {options.map((o) => (
-      <div key={o.key} className="flex-1 min-w-0 flex flex-col items-center">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={o.onClick}
-          aria-label={o.ariaLabel}
-          aria-pressed={o.active}
-          className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full flex items-center justify-center text-[11px] sm:text-[12.5px] font-bold transition-all disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: o.active ? ACCENT : '#FFFFFF',
-            border: o.active ? `1.5px solid ${ACCENT}` : `1px solid ${PALE_BORDER}`,
-            color: o.active ? '#FFFFFF' : '#A0AEC0',
-          }}
-        >
-          {o.content ?? (o.active ? <Check size={14} strokeWidth={3} /> : null)}
-        </button>
-        {o.caption && <span className="mt-1 text-[11px] leading-[1.2] text-center text-[#718096]">{o.caption}</span>}
-      </div>
-    ))}
-  </div>
-);
-
 interface ToolUsageQuestionProps {
   id: string;
   label: string;
@@ -258,9 +217,9 @@ interface ToolUsageQuestionProps {
   onSatisfactionChange: (value: AnswerValue) => void;
 }
 
-/** One compact card per AI tool, stacked: how often it's used and how satisfied the respondent is,
- * each as a small row of Likert circles.
- * Choosing "Never" sets satisfaction to N/A and greys out the 1–5 bar, since there's nothing to rate. */
+/** Two standard Likert tables, a row per AI tool, so each scale's labels appear once: how often
+ * the tool is used, then how satisfied the respondent is with it. A tool used "Never" has nothing
+ * to rate: it's recorded as N/A and left out of the satisfaction table. */
 export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label, invalid, tools, frequencyOptions, frequency, satisfaction, onFrequencyChange, onSatisfactionChange }) => {
   const freq = frequency && typeof frequency === 'object' ? (frequency as Record<string, string>) : {};
   const sat = satisfaction && typeof satisfaction === 'object' ? (satisfaction as Record<string, number | null>) : {};
@@ -268,71 +227,45 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
 
   const setFreq = (tool: string, f: string) => {
     onFrequencyChange({ ...freq, [tool]: f });
-    if (f === neverLabel) onSatisfactionChange({ ...sat, [tool]: null });
+    if (f === neverLabel) {
+      onSatisfactionChange({ ...sat, [tool]: null });
+    } else if (freq[tool] === neverLabel) {
+      // Moving off "Never": the automatic N/A no longer applies, so ask for a real rating.
+      const { [tool]: _dropped, ...rest } = sat;
+      onSatisfactionChange(rest);
+    }
   };
-  const setSat = (tool: string, v: number | null) => onSatisfactionChange({ ...sat, [tool]: v });
+
+  const freqRows: LikertTableRow[] = tools.map((tool) => {
+    const i = frequencyOptions.indexOf(freq[tool]);
+    return { id: `freq:${tool}`, label: tool, value: i >= 0 ? i + 1 : undefined, invalid: invalid && i < 0 };
+  });
+  const ratedTools = tools.filter((tool) => freq[tool] !== neverLabel);
+  const satRows: LikertTableRow[] = ratedTools.map((tool) => ({
+    id: `sat:${tool}`,
+    label: tool,
+    value: sat[tool],
+    allowNotApplicable: true,
+    invalid: invalid && sat[tool] === undefined,
+  }));
+
+  const onRowChange = (rowId: string, value: AnswerValue) => {
+    const [kind, ...rest] = rowId.split(':');
+    const tool = rest.join(':');
+    if (kind === 'freq' && typeof value === 'number') setFreq(tool, frequencyOptions[value - 1]);
+    if (kind === 'sat') onSatisfactionChange({ ...sat, [tool]: typeof value === 'number' ? value : null });
+  };
 
   return (
     <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both questions for every tool.">
-      <div className="space-y-2.5">
-        {tools.map((tool) => {
-          const never = freq[tool] === neverLabel;
-          const done = freq[tool] !== undefined && sat[tool] !== undefined;
-          return (
-            <div
-              key={tool}
-              data-tool={tool}
-              className="rounded-xl px-4 py-3 flex flex-col md:flex-row md:items-center gap-3 md:gap-6"
-              style={{ backgroundColor: '#F7FAFC', border: `1px solid ${done ? PALE_BORDER : '#E2E8F0'}` }}
-            >
-              <p className="md:w-[170px] shrink-0 flex items-center gap-2 text-[15px] font-bold text-[#1A202C]">
-                {tool}
-                {done && <Check size={15} strokeWidth={3} style={{ color: ACCENT }} aria-label="answered" />}
-              </p>
-
-              <div className="md:flex-[5] min-w-0">
-                <p className="text-[12px] font-semibold text-[#4A5568] mb-1.5">How often do you use it?</p>
-                <LikertDots
-                  options={frequencyOptions.map((f) => ({
-                    key: f,
-                    caption: shortFrequency(f),
-                    ariaLabel: `${tool}: used ${f}`,
-                    active: freq[tool] === f,
-                    onClick: () => setFreq(tool, f),
-                  }))}
-                />
-              </div>
-
-              <div className="hidden md:block w-px self-stretch" style={{ backgroundColor: '#E2E8F0' }} />
-
-              <div className="md:flex-[4] min-w-0">
-                <p className="text-[12px] font-semibold text-[#4A5568] mb-1.5">How satisfied are you with it?</p>
-                <div className="flex items-start gap-1">
-                  <div className="flex-1 min-w-0">
-                    <LikertDots
-                      disabled={never}
-                      options={[1, 2, 3, 4, 5].map((n) => ({
-                        key: String(n),
-                        content: String(n),
-                        ariaLabel: `${tool}: satisfaction ${n} – ${SATISFACTION_LABELS[n - 1]}`,
-                        active: sat[tool] === n,
-                        onClick: () => setSat(tool, n),
-                      }))}
-                    />
-                    <div className="flex justify-between gap-2 whitespace-nowrap text-[11px] text-[#718096] mt-1" aria-hidden="true">
-                      <span>Very dissatisfied</span>
-                      <span>Very satisfied</span>
-                    </div>
-                  </div>
-                  <LikertDots
-                    options={[{ key: 'na', content: 'N/A', ariaLabel: `${tool}: satisfaction not applicable`, active: sat[tool] === null, onClick: () => setSat(tool, null) }]}
-                  />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <p className="text-[13.5px] font-semibold text-[#4A5568] mb-2">How often do you use each tool?</p>
+      <LikertTable rows={freqRows} labels={frequencyOptions} onChange={onRowChange} />
+      {satRows.length > 0 && (
+        <>
+          <p className="text-[13.5px] font-semibold text-[#4A5568] mt-5 mb-2">How satisfied are you with each tool?</p>
+          <LikertTable rows={satRows} labels={SATISFACTION_LABELS} onChange={onRowChange} />
+        </>
+      )}
     </QuestionCard>
   );
 };
