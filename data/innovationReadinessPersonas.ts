@@ -180,7 +180,6 @@ export const DEMO_PERSONA_INPUTS: DemoPersonaInput[] = [
       perc_routine_tasks: 3,
 
       om_primary_goal: "I don't know",
-      om_top_mgmt_vision: 2,
       om_manager_communication: 2,
       om_vision_shared: 2,
       om_priorities_communicated: 2,

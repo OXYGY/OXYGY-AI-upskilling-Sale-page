@@ -150,7 +150,6 @@ export const QUESTION_BANK: SurveyQuestion[] = [
 
   // ---------------- Organisational Motivation (→ Strategic Context axis) ----------------
   { id: 'om_primary_goal', category: 'organisationalMotivation', type: 'single_select', scored: false, label: 'In your view, what is the primary goal of AI in your organisation?', options: ['Improving individual productivity', 'Improving process efficiency', 'Enhancing customer experience', 'Developing new products or services', 'All of the above', "I don't know"] },
-  { id: 'om_top_mgmt_vision', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand top management's vision for AI" },
   { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "My direct supervisor clearly communicates the AI vision to my team and I" },
   { id: 'om_vision_shared', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand the organisation's AI vision and how it applies to my work" },
   { id: 'om_priorities_communicated', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand how AI contributes to my organisation's business priorities" },
