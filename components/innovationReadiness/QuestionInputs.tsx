@@ -256,7 +256,7 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
     </button>
   );
 
-  const groupHead = 'px-2 pt-4 pb-1 text-center text-[13px] font-bold text-[#2D3748]';
+  const groupHead = 'px-2 pt-4 pb-2 text-center text-[16px] font-bold text-[#1A202C]';
   const colHead = 'px-1 pt-1 pb-3 text-center align-bottom text-[12px] font-semibold text-[#4A5568] leading-[1.3]';
   const divider = { borderLeft: '1px solid #E2E8F0' };
 
