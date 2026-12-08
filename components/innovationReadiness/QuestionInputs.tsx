@@ -201,6 +201,62 @@ export const LikertMultiQuestion: React.FC<LikertMultiQuestionProps> = ({ id, la
   );
 };
 
+const SATISFACTION_LABELS = ['Very dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very satisfied'];
+
+/** Styles for the satisfaction slider. Until it's answered the handle is hidden, so a blank
+ * slider never looks like a choice has been made. */
+const SLIDER_CSS = `
+.sat-slider{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer;margin:0}
+.sat-slider:disabled{cursor:not-allowed}
+.sat-slider::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#E2E8F0}
+.sat-slider::-moz-range-track{height:6px;border-radius:3px;background:#E2E8F0}
+.sat-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:${ACCENT};border:3px solid #fff;box-shadow:0 0 0 1.5px ${ACCENT};margin-top:-7px}
+.sat-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:${ACCENT};border:3px solid #fff;box-shadow:0 0 0 1.5px ${ACCENT}}
+.sat-slider[data-unset="true"]::-webkit-slider-thumb{opacity:0}
+.sat-slider[data-unset="true"]::-moz-range-thumb{opacity:0}
+.sat-slider:focus-visible{outline:2px solid ${ACCENT};outline-offset:4px;border-radius:4px}
+`;
+
+interface SatisfactionSliderProps {
+  tool: string;
+  value: number | null | undefined;
+  disabled?: boolean;
+  onChange: (v: number) => void;
+}
+
+/** A 1–5 satisfaction slider. Clicking or dragging anywhere on it answers, including on the
+ * middle point (which a plain range input wouldn't report as a change when unanswered). */
+const SatisfactionSlider: React.FC<SatisfactionSliderProps> = ({ tool, value, disabled, onChange }) => {
+  const answered = typeof value === 'number';
+  const commit = (el: HTMLInputElement) => onChange(Number(el.value));
+  return (
+    <div className="w-[150px]" style={{ opacity: disabled ? 0.4 : 1 }}>
+      <input
+        type="range"
+        min={1}
+        max={5}
+        step={1}
+        value={answered ? value : 3}
+        disabled={disabled}
+        data-unset={!answered}
+        aria-label={`${tool}: satisfaction`}
+        aria-valuetext={answered ? `${value} – ${SATISFACTION_LABELS[value - 1]}` : 'Not answered'}
+        className="sat-slider"
+        onChange={(e) => commit(e.currentTarget)}
+        onPointerUp={(e) => commit(e.currentTarget)}
+        onKeyUp={(e) => {
+          if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(e.key)) commit(e.currentTarget);
+        }}
+      />
+      <div className="flex justify-between px-[7px] text-[11px] font-semibold" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} style={{ color: answered && value === n ? DARK : '#A0AEC0' }}>{n}</span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 interface ToolUsageQuestionProps {
   id: string;
   label: string;
@@ -240,15 +296,16 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
       <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E2E8F0' }}>
         <div className="overflow-x-auto">
           {/* Frequency options sit once in the header as columns (like the Likert tables), so each
-              row is just a circle per option. Satisfaction keeps its 1–5 buttons in one column. */}
-          <table className="w-full border-collapse" style={{ minWidth: 1040 }}>
+              row is just a circle per option. Satisfaction is a compact 1–5 slider in one column. */}
+          <style>{SLIDER_CSS}</style>
+          <table className="w-full border-collapse" style={{ minWidth: 960 }}>
             <thead>
               <tr style={{ backgroundColor: '#F7FAFC' }}>
                 <th rowSpan={2} className="text-left px-4 pt-4 pb-3 align-bottom text-[13px] font-semibold text-[#4A5568]">Tool</th>
                 <th colSpan={frequencyOptions.length} className="px-2 pt-4 pb-1 text-center text-[13px] font-semibold text-[#4A5568]">How often do you use it?</th>
                 <th rowSpan={2} className="text-left px-4 pt-4 pb-3 align-bottom text-[13px] font-semibold text-[#4A5568]" style={{ borderLeft: '1px solid #E2E8F0' }}>
                   How satisfied are you with it?
-                  <span className="block text-[11px] font-normal text-[#A0AEC0]">1 = very dissatisfied, 5 = very satisfied</span>
+                  <span className="block text-[11px] font-normal text-[#A0AEC0]">Slide from 1 = very dissatisfied to 5 = very satisfied</span>
                 </th>
               </tr>
               <tr style={{ backgroundColor: '#F7FAFC' }}>
@@ -283,13 +340,9 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
                       );
                     })}
                     <td className="px-4 py-4" style={{ borderLeft: '1px solid #E2E8F0' }}>
-                      <div className="flex gap-1.5">
-                        {[1, 2, 3, 4, 5].map((score) => (
-                          <button key={score} type="button" disabled={never} onClick={() => setSat(tool, score)} aria-label={`${tool}: satisfaction ${score}`} className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold transition-all" style={pill(sat[tool] === score, never)}>
-                            {score}
-                          </button>
-                        ))}
-                        <button type="button" onClick={() => setSat(tool, null)} aria-label={`${tool}: satisfaction not applicable`} className="h-9 px-2.5 rounded-full flex items-center justify-center text-[11px] font-bold transition-all" style={pill(sat[tool] === null)}>
+                      <div className="flex items-center gap-3">
+                        <SatisfactionSlider tool={tool} value={sat[tool]} disabled={never} onChange={(v) => setSat(tool, v)} />
+                        <button type="button" onClick={() => setSat(tool, null)} aria-label={`${tool}: satisfaction not applicable`} aria-pressed={sat[tool] === null} className="h-8 px-2.5 rounded-full flex items-center justify-center text-[11px] font-bold transition-all" style={pill(sat[tool] === null)}>
                           N/A
                         </button>
                       </div>
