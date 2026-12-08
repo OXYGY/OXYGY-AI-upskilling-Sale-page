@@ -365,9 +365,11 @@ interface MultiSelectQuestionProps {
   maxSelections?: number;
   /** An option that can't be combined with the others (e.g. "I don't use any AI tools"). */
   exclusiveOption?: string;
+  /** Help text under the "please specify" box, shown only once that box is open. */
+  otherHint?: string;
 }
 
-export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ id, label, invalid, options, value, onChange, otherValue, onOtherChange, maxSelections, exclusiveOption }) => {
+export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ id, label, invalid, options, value, onChange, otherValue, onOtherChange, maxSelections, exclusiveOption, otherHint }) => {
   const selected = Array.isArray(value) ? value : [];
   const atLimit = maxSelections !== undefined && selected.length >= maxSelections;
   const toggle = (option: string) => {
@@ -398,7 +400,7 @@ export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ id, la
           type="text"
           value={typeof otherValue === 'string' ? otherValue : ''}
           onChange={(e) => onOtherChange(e.target.value)}
-          placeholder="Please specify..."
+          placeholder={otherHint ? 'e.g. Perplexity, Midjourney' : 'Please specify...'}
           autoFocus
           className="w-full mt-3 rounded-lg px-3 py-2 text-[13px] text-[#2D3748] focus:outline-none"
           style={{ border: `1.5px solid ${PALE_BORDER}`, backgroundColor: '#F7FAFC' }}
@@ -406,6 +408,7 @@ export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ id, la
           onBlur={(e) => (e.currentTarget.style.borderColor = PALE_BORDER)}
         />
       )}
+      {needsSpecify && otherHint && <p className="text-[12px] text-[#718096] mt-1.5">{otherHint}</p>}
     </QuestionCard>
   );
 };

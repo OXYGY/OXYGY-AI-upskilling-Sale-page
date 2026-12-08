@@ -120,6 +120,8 @@ export interface SurveyQuestion {
   maxSelections?: number;
   /** multi_select only — an option that can't be combined with the others. */
   exclusiveOption?: string;
+  /** single/multi select — help text shown under the "please specify" box once it's open. */
+  otherHint?: string;
   /** likert only — optional free-text follow-ups shown under the question once it's answered.
    * Stored under their own ids; never scored. */
   followUps?: { id: string; label: string }[];
@@ -136,8 +138,8 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // Self-reported, so never scored: nobody is penalised for not using AI yet (3 Dec review).
   // Used to slice and interpret the two axis scores, e.g. proficiency by department.
   // GUESS (see file header, point 6): placeholder tool list — customise per client.
-  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', maxSelections: MAX_RATED_TOOLS, exclusiveOption: NO_AI_TOOLS, label: 'Which AI tools do you use for work? Select up to 10.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)', NO_AI_TOOLS] },
-  { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, subgroup: 'AI Proficiency', scale: FREQUENCY_LABELS, label: 'How often do you use AI tools (e.g. ChatGPT, Copilot, Claude) to complete tasks at work?' },
+  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', exclusiveOption: NO_AI_TOOLS, otherHint: `Add up to ${MAX_RATED_TOOLS} tools, separated by commas.`, label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)', NO_AI_TOOLS] },
+  { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, subgroup: 'AI Proficiency', scale: FREQUENCY_LABELS, label: 'How often do you use AI tools (above) to complete tasks at work?' },
   { id: 'lit_prompting', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
   { id: 'lit_tool_fit', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
   { id: 'lit_seeks_tools', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I actively seek out new AI tools or features relevant to my work' },
@@ -149,7 +151,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // ---------------- Organisational Motivation (→ Strategic Context axis) ----------------
   { id: 'om_primary_goal', category: 'organisationalMotivation', type: 'single_select', scored: false, label: 'In your view, what is the primary goal of AI in your organisation?', options: ['Improving individual productivity', 'Improving process efficiency', 'Enhancing customer experience', 'Developing new products or services', 'All of the above', "I don't know"] },
   { id: 'om_top_mgmt_vision', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand top management's vision for AI" },
-  { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "My direct supervisor clearly communicates the AI vision to my team and me" },
+  { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "My direct supervisor clearly communicates the AI vision to my team and I" },
   { id: 'om_vision_shared', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand the organisation's AI vision and how it applies to my work" },
   { id: 'om_priorities_communicated', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand how AI contributes to my organisation's business priorities" },
   { id: 'om_measurable_goals', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I know how success is measured for AI goals' },
@@ -190,17 +192,19 @@ export const QUESTION_BANK: SurveyQuestion[] = [
 
 
 /** Rows for a tool_usage question: the tools ticked in its `itemsFrom` question, with
- * "Other (please specify)" replaced by what the respondent typed, capped at MAX_RATED_TOOLS. */
+ * "Other (please specify)" replaced by each tool the respondent typed (comma-separated), capped
+ * at MAX_RATED_TOOLS rows in total. */
 export function toolUsageItems(q: SurveyQuestion, answers: SurveyAnswers): string[] {
   if (!q.itemsFrom) return q.multiItems ?? [];
   const picked = answers[q.itemsFrom];
   if (!Array.isArray(picked)) return [];
   const other = answers[`${q.itemsFrom}_other`];
-  const otherName = typeof other === 'string' && other.trim() ? other.trim() : 'Other';
-  return picked
+  const typed = typeof other === 'string' ? other.split(',').map((t) => t.trim()).filter(Boolean) : [];
+  const otherNames = typed.length > 0 ? typed.slice(0, MAX_RATED_TOOLS) : ['Other'];
+  const rows = picked
     .filter((t) => t !== NO_AI_TOOLS)
-    .map((t) => (/please specify/i.test(t) ? otherName : t))
-    .slice(0, MAX_RATED_TOOLS);
+    .flatMap((t) => (/please specify/i.test(t) ? otherNames : [t]));
+  return [...new Set(rows)].slice(0, MAX_RATED_TOOLS);
 }
 
 const isBlank = (v: AnswerValue) => typeof v !== 'string' || v.trim() === '';

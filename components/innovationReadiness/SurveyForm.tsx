@@ -206,6 +206,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
                 onOtherChange={(v) => setAnswer(`${q.id}_other`, v)}
                 maxSelections={q.maxSelections}
                 exclusiveOption={q.exclusiveOption}
+                otherHint={q.otherHint}
               />
             );
           }
