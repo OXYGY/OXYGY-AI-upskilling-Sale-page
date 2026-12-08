@@ -39,8 +39,9 @@ export const NO_AI_TOOLS = "I don't use any AI tools";
  * for `lit_uses_genai`. */
 export const FREQUENCY_LABELS = ['Never', 'Less than once a month', 'At least once a month', 'At least once a week', 'At least once a day'];
 
-/** Frequency scale for the per-tool usage question. Context only, never scored. */
-export const TOOL_FREQUENCY_OPTIONS = FREQUENCY_LABELS;
+/** Dropdown options for the per-tool usage question: the frequency scale plus "Multiple times a
+ * day". A dropdown, not a 1–5 scale, so it can take a sixth option. Context only, never scored. */
+export const TOOL_FREQUENCY_OPTIONS = [...FREQUENCY_LABELS, 'Multiple times a day'];
 
 export type SurveyCategoryId =
   | 'demographics'

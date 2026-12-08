@@ -264,11 +264,20 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
     <QuestionCard id={id} label={label} invalid={invalid} invalidText="Please answer both questions for every tool.">
       <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E2E8F0' }}>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse" style={{ minWidth: 720 }}>
+          {/* Fixed layout with set column shares, so the satisfaction circles get as much room as
+              the tool name and dropdown instead of being squeezed to the right. */}
+          <table className="w-full border-collapse" style={{ minWidth: 760, tableLayout: 'fixed' }}>
+            <colgroup>
+              <col style={{ width: '22%' }} />
+              <col style={{ width: '26%' }} />
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <col key={n} style={{ width: `${52 / 6}%` }} />
+              ))}
+            </colgroup>
             <thead>
               <tr style={{ backgroundColor: '#F7FAFC' }}>
                 <th rowSpan={2} className="text-left px-5 pb-3 align-bottom text-[13px] font-semibold text-[#4A5568]">Tool</th>
-                <th rowSpan={2} className="text-left px-3 pb-3 align-bottom text-[13px] font-bold text-[#2D3748]" style={{ width: 250 }}>How often do you use it?</th>
+                <th rowSpan={2} className="text-left px-4 pb-3 align-bottom text-[13px] font-bold text-[#2D3748]">How often do you use it?</th>
                 <th colSpan={6} className={groupHead} style={divider}>
                   How satisfied are you with it?
                   <span className="block text-[11.5px] font-normal text-[#718096]">1 = very dissatisfied, 5 = very satisfied</span>
@@ -276,9 +285,9 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
               </tr>
               <tr style={{ backgroundColor: '#F7FAFC' }}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <th key={n} className={colHead} style={{ width: 50, ...(n === 1 ? divider : {}) }}>{n}</th>
+                  <th key={n} className={colHead} style={n === 1 ? divider : undefined}>{n}</th>
                 ))}
-                <th className={`${colHead} uppercase text-[#A0AEC0]`} style={{ width: 54 }}>N/A</th>
+                <th className={`${colHead} uppercase text-[#A0AEC0]`}>N/A</th>
               </tr>
             </thead>
             <tbody>
@@ -294,7 +303,7 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
                     <td className="px-5 py-5 align-middle text-[14px] font-semibold text-[#2D3748]" style={{ borderLeft: rowMissing ? `3px solid ${ERROR}` : '3px solid transparent' }}>
                       {tool}
                     </td>
-                    <td className="px-3 align-middle">
+                    <td className="px-4 align-middle">
                       <select
                         value={freq[tool] ?? ''}
                         onChange={(e) => setFreq(tool, e.target.value)}
