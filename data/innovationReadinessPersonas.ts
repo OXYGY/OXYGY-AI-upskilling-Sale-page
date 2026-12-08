@@ -174,11 +174,10 @@ export const DEMO_PERSONA_INPUTS: DemoPersonaInput[] = [
       lit_prompting: 5,
       lit_tool_fit: 4,
       lit_seeks_tools: 5,
-      perc_job_concern: 2,
+      perc_job_concern: 4,
       perc_keep_up_skills: 4,
       perc_effectiveness_belief: 5,
       perc_routine_tasks: 3,
-      perc_judgment_complexity: 4,
 
       om_primary_goal: "I don't know",
       om_top_mgmt_vision: 2,
@@ -203,7 +202,7 @@ export const DEMO_PERSONA_INPUTS: DemoPersonaInput[] = [
       rt_trust_management: 3,
       rt_team_idea_generation: 4,
       rt_tool_satisfaction: { ChatGPT: 5, 'Microsoft Copilot': 3, Claude: 4 },
-      rt_tool_satisfaction_frequency: { ChatGPT: 'Daily', 'Microsoft Copilot': 'Monthly', Claude: 'Weekly' },
+      rt_tool_satisfaction_frequency: { ChatGPT: 'At least once a day', 'Microsoft Copilot': 'At least once a month', Claude: 'At least once a week' },
     },
     recommendations: [
       "Ask your manager or leadership for visibility into the broader AI strategy — you're building real skill without a clear sense of where it should point.",

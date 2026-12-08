@@ -37,12 +37,14 @@ export interface LikertTableRow {
 
 interface LikertTableProps {
   rows: LikertTableRow[];
+  /** Labels for points 1–5. Defaults to the agreement scale. */
+  labels?: string[];
   onChange: (id: string, value: AnswerValue) => void;
 }
 
 /** A block of Likert questions rendered as one table: the 1–5 scale labels (and "N/A") appear
  * once in the header instead of repeating under every question. */
-export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
+export const LikertTable: React.FC<LikertTableProps> = ({ rows, labels = LIKERT_LABELS, onChange }) => {
   const showNA = rows.some((r) => r.allowNotApplicable);
   const showDK = rows.some((r) => r.allowDontKnow);
 
@@ -70,7 +72,7 @@ export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
           <thead>
             <tr style={{ backgroundColor: '#F7FAFC' }}>
               <th className="text-left px-5 py-5" />
-              {LIKERT_LABELS.map((l) => (
+              {labels.map((l) => (
                 <th key={l} className="px-2 py-5 text-center align-bottom" style={{ width: 128 }}>
                   <span className="block text-[15px] font-semibold text-[#4A5568] leading-[1.35]">{l}</span>
                 </th>
@@ -101,7 +103,7 @@ export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
                       <button
                         type="button"
                         onClick={() => onChange(row.id, score)}
-                        aria-label={`${row.label}: ${LIKERT_LABELS[score - 1]}`}
+                        aria-label={`${row.label}: ${labels[score - 1]}`}
                         className="w-10 h-10 rounded-full mx-auto flex items-center justify-center text-[14px] font-bold transition-all"
                         style={{
                           backgroundColor: active ? ACCENT : '#F7FAFC',
@@ -127,7 +129,7 @@ export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
               </tr>
               {row.followUps && row.value !== undefined && (
                 <tr style={{ backgroundColor: i % 2 === 1 ? '#EDF2F7' : 'transparent' }}>
-                  <td colSpan={1 + LIKERT_LABELS.length + (showNA ? 1 : 0) + (showDK ? 1 : 0)} className="px-5 pb-6">
+                  <td colSpan={1 + labels.length + (showNA ? 1 : 0) + (showDK ? 1 : 0)} className="px-5 pb-6">
                     <div className="space-y-3 pl-4" style={{ borderLeft: `3px solid ${PALE_BORDER}` }}>
                       {row.followUps.map((f) => (
                         <label key={f.id} className="block">
@@ -352,9 +354,9 @@ export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ label,
           return <ChoicePill key={option} option={option} active={active} disabled={!active && atLimit} onClick={() => toggle(option)} />;
         })}
       </div>
-      {maxSelections !== undefined && (
-        <p className="text-[12px] mt-2.5" style={{ color: atLimit ? DARK : '#A0AEC0' }}>
-          {atLimit ? `You've selected the maximum of ${maxSelections}.` : `Select up to ${maxSelections}.`}
+      {atLimit && (
+        <p className="text-[12px] font-semibold mt-2.5" style={{ color: DARK }}>
+          You&rsquo;ve selected the maximum of {maxSelections}.
         </p>
       )}
       {needsSpecify && onOtherChange && (

@@ -21,7 +21,8 @@ function groupQuestions(questions: SurveyQuestion[]): RenderGroup[] {
   const groups: RenderGroup[] = [];
   for (const q of questions) {
     const last = groups[groups.length - 1];
-    if (q.type === 'likert' && last?.kind === 'likert-group') {
+    // Only questions on the same scale share a table, since the header shows the scale labels.
+    if (q.type === 'likert' && last?.kind === 'likert-group' && last.questions[0].scale === q.scale) {
       last.questions.push(q);
     } else if (q.type === 'likert') {
       groups.push({ kind: 'likert-group', questions: [q] });
@@ -128,7 +129,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
               allowDontKnow: q.allowDontKnow,
               followUps: q.followUps?.map((f) => ({ ...f, value: answers[f.id] })),
             }));
-            return <LikertTable key={group.questions[0].id} rows={rows} onChange={setAnswer} />;
+            return <LikertTable key={group.questions[0].id} rows={rows} labels={group.questions[0].scale} onChange={setAnswer} />;
           }
 
           const q = group.question;

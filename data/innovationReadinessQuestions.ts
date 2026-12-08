@@ -30,8 +30,14 @@ export type QuestionType = 'likert' | 'likert_multi' | 'tool_usage' | 'single_se
 /** Most tools one respondent is asked to rate (3 Dec review). Also caps `prof_tools_used`. */
 export const MAX_RATED_TOOLS = 10;
 
+/** Frequency scale, least to most often, so the right-hand end (5) is always the desirable one.
+ * Each point is defined rather than left to interpretation (3 Dec review: "regularly" needed a
+ * definition). DRAFT thresholds — confirm with the team. Used for the per-tool usage question and
+ * for `lit_uses_genai`. */
+export const FREQUENCY_LABELS = ['Never', 'Less than once a month', 'At least once a month', 'At least once a week', 'At least once a day'];
+
 /** Frequency scale for the per-tool usage question. Context only, never scored. */
-export const TOOL_FREQUENCY_OPTIONS = ['Never', 'Rarely', 'Monthly', 'Weekly', 'Daily'];
+export const TOOL_FREQUENCY_OPTIONS = FREQUENCY_LABELS;
 
 export type SurveyCategoryId =
   | 'demographics'
@@ -65,6 +71,8 @@ export const SURVEY_CATEGORY_LABELS: Record<SurveyCategoryId, string> = {
   resourcesTeamwork: 'Resources & Teamwork',
 };
 
+/** Agreement scale. Every statement is worded so that agreeing (5) is the desirable answer —
+ * no reverse-worded items (3 Dec review). */
 export const LIKERT_LABELS = ['Strongly Disagree', 'Somewhat Disagree', 'Neutral', 'Somewhat Agree', 'Strongly Agree'];
 
 /** Stored answer for "I don't know". A string, so scoring (numbers only) excludes it, same as N/A. */
@@ -89,6 +97,9 @@ export interface SurveyQuestion {
   scored: boolean;
   /** likert/likert_multi only — Not Applicable is always offered and always excluded from scoring. */
   allowNotApplicable?: boolean;
+  /** likert only — labels for points 1–5 when not the agreement scale (e.g. FREQUENCY_LABELS).
+   * Point 5 must always be the desirable answer. */
+  scale?: string[];
   /** likert only — also offer "I don't know", for organisation-level facts a respondent may not
    * be in a position to judge. Excluded from scoring, like N/A. */
   allowDontKnow?: boolean;
@@ -120,35 +131,34 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // Self-reported, so never scored: nobody is penalised for not using AI yet (3 Dec review).
   // Used to slice and interpret the two axis scores, e.g. proficiency by department.
   // GUESS (see file header, point 6): placeholder tool list — customise per client.
-  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', maxSelections: MAX_RATED_TOOLS, label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)'] },
-  { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I regularly use generative AI tools (ChatGPT, Copilot, Claude) to complete tasks at work' },
+  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', maxSelections: MAX_RATED_TOOLS, label: 'Which AI tools do you use for work? Select up to 10.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)'] },
+  { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, subgroup: 'AI Proficiency', scale: FREQUENCY_LABELS, label: 'How often do you use AI tools (e.g. ChatGPT, Copilot, Claude) to complete tasks at work?' },
   { id: 'lit_prompting', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
   { id: 'lit_tool_fit', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
   { id: 'lit_seeks_tools', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I actively seek out new AI tools or features relevant to my work' },
-  { id: 'perc_job_concern', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I am concerned that AI will negatively affect my job or role' },
+  { id: 'perc_job_concern', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I feel secure about how AI will affect my job or role' },
   { id: 'perc_keep_up_skills', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I have the skills needed to keep up with AI developments in my field' },
   { id: 'perc_effectiveness_belief', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I believe AI will make my work more effective, rather than replace it' },
-  { id: 'perc_routine_tasks', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'A significant portion of my weekly tasks are routine and follow a predictable pattern' },
-  { id: 'perc_judgment_complexity', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'My role involves a high degree of judgment and complexity' },
+  { id: 'perc_routine_tasks', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Perceptions', label: 'I see potential for AI to partly or fully automate parts of my work' },
 
   // ---------------- Organisational Motivation (→ Strategic Context axis) ----------------
   { id: 'om_primary_goal', category: 'organisationalMotivation', type: 'single_select', scored: false, label: 'In your view, what is the primary goal of AI in your organisation?', options: ['Improving individual productivity', 'Improving process efficiency', 'Enhancing customer experience', 'Developing new products or services', 'All of the above', "I don't know"] },
   { id: 'om_top_mgmt_vision', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand top management's vision for AI" },
-  { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "Management clearly communicates the AI vision to my team and me" },
+  { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "My line manager or direct supervisor clearly communicates the AI vision to my team and me" },
   { id: 'om_vision_shared', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand the organisation's AI vision and how it applies to my work" },
   { id: 'om_priorities_communicated', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand how AI contributes to my organisation's business priorities" },
-  { id: 'om_measurable_goals', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I know what my organisation's AI goals are and how success will be measured" },
+  { id: 'om_measurable_goals', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I know how success is measured for AI goals' },
   { id: 'om_risk_management', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I know the rules for using AI tools that haven't been officially approved" },
   // Added after the 2 Dec review with Edoardo (goals, budget, tools, data, data governance).
   // Draft wording — tools / data / data-governance items pending Yuji's review.
-  { id: 'om_ai_budgeting', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I understand how AI is factored into my organisation's budgeting and planning" },
+  { id: 'om_ai_budgeting', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I understand how AI is included in my organisation's budgeting and planning" },
   { id: 'om_tool_clarity', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I know which AI tools I am expected to use in my work' },
   { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access the data I need to use AI tools in my work',
     followUps: [
       { id: 'om_data_sources', label: 'Where does the data you use with AI come from (e.g. which systems or teams)?' },
       { id: 'om_data_obstacles', label: 'What, if anything, gets in the way of accessing the data you need?' },
     ] },
-  { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I understand my organisation's data strategy, including who is responsible for data and which data I can and cannot use with AI" },
+  { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'It is clear who is responsible for data in my organisation, and which data can be used with AI' },
 
   // ---------------- Management Practices (→ Work Environment axis; the two governance items → Strategic Context) ----------------
   { id: 'mp_communication_flow', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'I can easily share information and ideas with colleagues across the organisation' },
@@ -163,7 +173,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'rt_time', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have enough time to explore and develop new ideas' },
   { id: 'rt_right_people', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I believe my organisation has people with the right skills to support AI adoption', followUps: [{ id: 'rt_right_people_why', label: 'Why did you give this rating?' }] },
   { id: 'rt_budget', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access budget or resources for AI initiatives when I need them', followUps: [{ id: 'rt_budget_why', label: 'Why did you give this rating?' }] },
-  { id: 'rt_upskilling_opportunities', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have ongoing opportunities to develop my AI skills' },
+  { id: 'rt_upskilling_opportunities', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have ongoing opportunities to apply AI skills in my work' },
   { id: 'rt_upskilling_quality', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have received or have access to AI training that is effective, relevant to my role, and hands-on' },
   { id: 'rt_team_diversity', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are set up to maximise diversity in terms of competencies, experiences, and knowledge' },
   { id: 'rt_trust', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I feel safe sharing ideas openly with my team' },
