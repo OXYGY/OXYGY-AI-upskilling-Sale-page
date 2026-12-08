@@ -30,6 +30,9 @@ export type QuestionType = 'likert' | 'likert_multi' | 'tool_usage' | 'single_se
 /** Most tools one respondent is asked to rate (3 Dec review). Also caps `prof_tools_used`. */
 export const MAX_RATED_TOOLS = 10;
 
+/** `prof_tools_used` answer for someone who doesn't use AI tools. Can't be combined with a tool. */
+export const NO_AI_TOOLS = "I don't use any AI tools";
+
 /** Frequency scale, least to most often, so the right-hand end (5) is always the desirable one.
  * Each point is defined rather than left to interpretation (3 Dec review: "regularly" needed a
  * definition). DRAFT thresholds — confirm with the team. Used for the per-tool usage question and
@@ -115,6 +118,8 @@ export interface SurveyQuestion {
   itemsFrom?: string;
   /** multi_select only — the most options a respondent can tick. */
   maxSelections?: number;
+  /** multi_select only — an option that can't be combined with the others. */
+  exclusiveOption?: string;
   /** likert only — optional free-text follow-ups shown under the question once it's answered.
    * Stored under their own ids; never scored. */
   followUps?: { id: string; label: string }[];
@@ -131,7 +136,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // Self-reported, so never scored: nobody is penalised for not using AI yet (3 Dec review).
   // Used to slice and interpret the two axis scores, e.g. proficiency by department.
   // GUESS (see file header, point 6): placeholder tool list — customise per client.
-  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', maxSelections: MAX_RATED_TOOLS, label: 'Which AI tools do you use for work? Select up to 10.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)'] },
+  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', maxSelections: MAX_RATED_TOOLS, exclusiveOption: NO_AI_TOOLS, label: 'Which AI tools do you use for work? Select up to 10.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)', NO_AI_TOOLS] },
   { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, subgroup: 'AI Proficiency', scale: FREQUENCY_LABELS, label: 'How often do you use AI tools (e.g. ChatGPT, Copilot, Claude) to complete tasks at work?' },
   { id: 'lit_prompting', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
   { id: 'lit_tool_fit', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
@@ -144,7 +149,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // ---------------- Organisational Motivation (→ Strategic Context axis) ----------------
   { id: 'om_primary_goal', category: 'organisationalMotivation', type: 'single_select', scored: false, label: 'In your view, what is the primary goal of AI in your organisation?', options: ['Improving individual productivity', 'Improving process efficiency', 'Enhancing customer experience', 'Developing new products or services', 'All of the above', "I don't know"] },
   { id: 'om_top_mgmt_vision', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand top management's vision for AI" },
-  { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "My line manager or direct supervisor clearly communicates the AI vision to my team and me" },
+  { id: 'om_manager_communication', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "My direct supervisor clearly communicates the AI vision to my team and me" },
   { id: 'om_vision_shared', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand the organisation's AI vision and how it applies to my work" },
   { id: 'om_priorities_communicated', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, label: "I understand how AI contributes to my organisation's business priorities" },
   { id: 'om_measurable_goals', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I know how success is measured for AI goals' },
@@ -192,7 +197,52 @@ export function toolUsageItems(q: SurveyQuestion, answers: SurveyAnswers): strin
   if (!Array.isArray(picked)) return [];
   const other = answers[`${q.itemsFrom}_other`];
   const otherName = typeof other === 'string' && other.trim() ? other.trim() : 'Other';
-  return picked.map((t) => (/please specify/i.test(t) ? otherName : t)).slice(0, MAX_RATED_TOOLS);
+  return picked
+    .filter((t) => t !== NO_AI_TOOLS)
+    .map((t) => (/please specify/i.test(t) ? otherName : t))
+    .slice(0, MAX_RATED_TOOLS);
+}
+
+const isBlank = (v: AnswerValue) => typeof v !== 'string' || v.trim() === '';
+
+/**
+ * Every answer still missing among `questions` (the ones currently shown), as the ids to highlight:
+ * a question id, or a follow-up id. All questions are required, including demographics, with one
+ * exception: the free-text "Other" tool name in `prof_tools_used` (3 Dec review follow-up).
+ * N/A and "I don't know" count as answers.
+ */
+export function missingAnswers(questions: SurveyQuestion[], answers: SurveyAnswers): string[] {
+  const missing: string[] = [];
+  for (const q of questions) {
+    const v = answers[q.id];
+    switch (q.type) {
+      case 'likert':
+        if (v === undefined) missing.push(q.id);
+        else q.followUps?.forEach((f) => isBlank(answers[f.id]) && missing.push(f.id));
+        break;
+      case 'single_select':
+        if (isBlank(v) || (/please specify/i.test(v as string) && isBlank(answers[`${q.id}_other`]))) missing.push(q.id);
+        break;
+      case 'multi_select':
+        if (!Array.isArray(v) || v.length === 0) missing.push(q.id);
+        break;
+      case 'open_text':
+        if (isBlank(v)) missing.push(q.id);
+        break;
+      case 'tool_usage': {
+        const freq = (answers[`${q.id}_frequency`] ?? {}) as Record<string, unknown>;
+        const sat = (v ?? {}) as Record<string, unknown>;
+        if (toolUsageItems(q, answers).some((t) => freq[t] === undefined || sat[t] === undefined)) missing.push(q.id);
+        break;
+      }
+      case 'likert_multi': {
+        const rated = (v ?? {}) as Record<string, unknown>;
+        if ((q.multiItems ?? []).some((item) => rated[item] === undefined)) missing.push(q.id);
+        break;
+      }
+    }
+  }
+  return missing;
 }
 
 /** The axis a scored question counts towards, or undefined if it isn't on an axis. */

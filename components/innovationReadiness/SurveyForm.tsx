@@ -9,6 +9,7 @@ import {
   SurveyQuestion,
   TOOL_FREQUENCY_OPTIONS,
   toolUsageItems,
+  missingAnswers,
 } from '../../data/innovationReadinessQuestions';
 import { ProgressBar } from './ProgressBar';
 import { LikertTable, LikertMultiQuestion, ToolUsageQuestion, SingleSelectQuestion, MultiSelectQuestion, OpenTextQuestion, AnswerValue, LikertTableRow } from './QuestionInputs';
@@ -75,7 +76,10 @@ interface SurveyFormProps {
 export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabel, onSubmit }) => {
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState<SurveyAnswers>(() => initialAnswers ?? {});
+  /** Turns on once the respondent tries to move on with questions unanswered on this step. */
+  const [showMissing, setShowMissing] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const categoryId = SURVEY_CATEGORY_ORDER[stepIndex];
   const questions = questionsForCategory(categoryId).filter((q) => {
@@ -87,12 +91,21 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
   });
   const isLastStep = stepIndex === SURVEY_CATEGORY_ORDER.length - 1;
   const renderGroups = groupQuestions(questions);
+  const missing = missingAnswers(questions, answers);
+  const missingSet = new Set(showMissing ? missing : []);
 
   const setAnswer = (id: string, value: AnswerValue) => setAnswers((prev) => ({ ...prev, [id]: value }));
 
   const scrollToTopOfQuestions = () => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const goNext = () => {
+    // Every question is required: stop here, highlight what's missing and scroll to the first one.
+    if (missing.length > 0) {
+      setShowMissing(true);
+      formRef.current?.querySelector(`[data-qid="${missing[0]}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    setShowMissing(false);
     if (isLastStep) {
       onSubmit(pruneUntickedTools(answers));
     } else {
@@ -103,12 +116,13 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
 
   const goBack = () => {
     if (stepIndex === 0) return;
+    setShowMissing(false);
     setStepIndex((i) => i - 1);
     scrollToTopOfQuestions();
   };
 
   return (
-    <div className="rounded-2xl p-6 sm:p-8" style={{ backgroundColor: '#F7FAFC', border: '1px solid #E2E8F0' }}>
+    <div ref={formRef} className="rounded-2xl p-6 sm:p-8" style={{ backgroundColor: '#F7FAFC', border: '1px solid #E2E8F0' }}>
       {demoLabel && (
         <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold mb-5" style={{ backgroundColor: hexA(ACCENT, 0.1), border: `1.5px solid ${ACCENT}`, color: DARK }}>
           <Sparkles size={13} style={{ color: ACCENT }} />
@@ -127,7 +141,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
               value: answers[q.id],
               allowNotApplicable: q.allowNotApplicable,
               allowDontKnow: q.allowDontKnow,
-              followUps: q.followUps?.map((f) => ({ ...f, value: answers[f.id] })),
+              followUps: q.followUps?.map((f) => ({ ...f, value: answers[f.id], invalid: missingSet.has(f.id) })),
+              invalid: missingSet.has(q.id),
             }));
             return <LikertTable key={group.questions[0].id} rows={rows} labels={group.questions[0].scale} onChange={setAnswer} />;
           }
@@ -137,6 +152,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
             return (
               <ToolUsageQuestion
                 key={q.id}
+                id={q.id}
+                invalid={missingSet.has(q.id)}
                 label={q.label}
                 tools={toolUsageItems(q, answers)}
                 frequencyOptions={TOOL_FREQUENCY_OPTIONS}
@@ -151,6 +168,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
             return (
               <LikertMultiQuestion
                 key={q.id}
+                id={q.id}
+                invalid={missingSet.has(q.id)}
                 label={q.label}
                 items={q.multiItems ?? []}
                 value={answers[q.id]}
@@ -162,6 +181,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
             return (
               <SingleSelectQuestion
                 key={q.id}
+                id={q.id}
+                invalid={missingSet.has(q.id)}
                 label={q.label}
                 options={q.options ?? []}
                 value={answers[q.id]}
@@ -175,6 +196,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
             return (
               <MultiSelectQuestion
                 key={q.id}
+                id={q.id}
+                invalid={missingSet.has(q.id)}
                 label={q.label}
                 options={q.options ?? []}
                 value={answers[q.id]}
@@ -182,13 +205,19 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
                 otherValue={answers[`${q.id}_other`]}
                 onOtherChange={(v) => setAnswer(`${q.id}_other`, v)}
                 maxSelections={q.maxSelections}
+                exclusiveOption={q.exclusiveOption}
               />
             );
           }
-          return <OpenTextQuestion key={q.id} label={q.label} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} />;
+          return <OpenTextQuestion key={q.id} id={q.id} invalid={missingSet.has(q.id)} label={q.label} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} />;
         })}
       </div>
 
+      {showMissing && missing.length > 0 && (
+        <p className="text-[13px] font-semibold mt-6 text-right" style={{ color: '#C53030' }}>
+          {missing.length === 1 ? '1 answer is' : `${missing.length} answers are`} still needed on this page &mdash; highlighted above.
+        </p>
+      )}
       <div className="flex items-center justify-between mt-7 pt-5" style={{ borderTop: '1px solid #E2E8F0' }}>
         <button
           type="button"
