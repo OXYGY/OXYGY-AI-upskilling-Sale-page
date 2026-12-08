@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check } from 'lucide-react';
 import { LIKERT_LABELS, AnswerValue, DONT_KNOW } from '../../data/innovationReadinessQuestions';
 
 const ACCENT = '#2B4C7E';
@@ -30,6 +31,8 @@ export interface LikertTableRow {
   value: AnswerValue;
   allowNotApplicable?: boolean;
   allowDontKnow?: boolean;
+  /** Optional free-text follow-ups shown under the row once it has been answered. */
+  followUps?: { id: string; label: string; value: AnswerValue }[];
 }
 
 interface LikertTableProps {
@@ -86,7 +89,8 @@ export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
           </thead>
           <tbody>
             {rows.map((row, i) => (
-              <tr key={row.id} style={{ backgroundColor: i % 2 === 1 ? '#EDF2F7' : 'transparent' }}>
+              <React.Fragment key={row.id}>
+              <tr style={{ backgroundColor: i % 2 === 1 ? '#EDF2F7' : 'transparent' }}>
                 <td className="px-5 py-7 align-middle max-w-[280px] sm:max-w-[360px]">
                   <span className="text-[14px] font-semibold text-[#2D3748] leading-[1.45]">{row.label}</span>
                 </td>
@@ -121,6 +125,31 @@ export const LikertTable: React.FC<LikertTableProps> = ({ rows, onChange }) => {
                   </td>
                 )}
               </tr>
+              {row.followUps && row.value !== undefined && (
+                <tr style={{ backgroundColor: i % 2 === 1 ? '#EDF2F7' : 'transparent' }}>
+                  <td colSpan={1 + LIKERT_LABELS.length + (showNA ? 1 : 0) + (showDK ? 1 : 0)} className="px-5 pb-6">
+                    <div className="space-y-3 pl-4" style={{ borderLeft: `3px solid ${PALE_BORDER}` }}>
+                      {row.followUps.map((f) => (
+                        <label key={f.id} className="block">
+                          <span className="block text-[13px] font-semibold text-[#4A5568] mb-1.5">
+                            {f.label} <span className="font-normal text-[#A0AEC0]">(optional)</span>
+                          </span>
+                          <textarea
+                            value={typeof f.value === 'string' ? f.value : ''}
+                            onChange={(e) => onChange(f.id, e.target.value)}
+                            rows={2}
+                            className="w-full max-w-[720px] rounded-lg px-3 py-2 text-[13px] text-[#2D3748] focus:outline-none resize-y"
+                            style={{ border: `1.5px solid ${PALE_BORDER}`, backgroundColor: '#FFFFFF' }}
+                            onFocus={(e) => (e.currentTarget.style.borderColor = ACCENT)}
+                            onBlur={(e) => (e.currentTarget.style.borderColor = PALE_BORDER)}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              )}
+              </React.Fragment>
             ))}
           </tbody>
         </table>
@@ -236,6 +265,27 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ label, too
 
 const isPleaseSpecify = (option: string) => /please specify/i.test(option);
 
+/** Answer pill for single/multi select: a selected option is filled dark with a tick, so it reads
+ * as chosen at a glance (a faint tint alone was too easy to miss). */
+const ChoicePill: React.FC<{ option: string; active: boolean; disabled?: boolean; onClick: () => void }> = ({ option, active, disabled, onClick }) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    disabled={disabled}
+    onClick={onClick}
+    className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-all disabled:cursor-not-allowed"
+    style={{
+      backgroundColor: active ? DARK : '#F7FAFC',
+      border: active ? `1.5px solid ${DARK}` : `1px solid ${PALE_BORDER}`,
+      color: active ? '#FFFFFF' : '#4A5568',
+      opacity: disabled ? 0.45 : 1,
+    }}
+  >
+    {active && <Check size={14} strokeWidth={3} />}
+    {option}
+  </button>
+);
+
 interface SingleSelectQuestionProps {
   label: string;
   options: string[];
@@ -252,24 +302,9 @@ export const SingleSelectQuestion: React.FC<SingleSelectQuestionProps> = ({ labe
   return (
     <QuestionCard label={label}>
       <div className="flex flex-wrap gap-2">
-        {options.map((option) => {
-          const active = value === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              onClick={() => onChange(option)}
-              className="rounded-full px-4 py-2 text-[13px] font-semibold transition-all"
-              style={{
-                backgroundColor: active ? hexA(ACCENT, 0.14) : '#F7FAFC',
-                border: active ? `1.5px solid ${ACCENT}` : `1px solid ${PALE_BORDER}`,
-                color: active ? DARK : '#4A5568',
-              }}
-            >
-              {option}
-            </button>
-          );
-        })}
+        {options.map((option) => (
+          <ChoicePill key={option} option={option} active={value === option} onClick={() => onChange(option)} />
+        ))}
       </div>
       {selectedNeedsSpecify && onOtherChange && (
         <input
@@ -297,10 +332,13 @@ interface MultiSelectQuestionProps {
   /** Free-text value for the "please specify" option, stored as a separate answer. */
   otherValue?: AnswerValue;
   onOtherChange?: (value: AnswerValue) => void;
+  /** Once this many are selected, the remaining options are disabled. */
+  maxSelections?: number;
 }
 
-export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ label, options, value, onChange, otherValue, onOtherChange }) => {
+export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ label, options, value, onChange, otherValue, onOtherChange, maxSelections }) => {
   const selected = Array.isArray(value) ? value : [];
+  const atLimit = maxSelections !== undefined && selected.length >= maxSelections;
   const toggle = (option: string) => {
     const next = selected.includes(option) ? selected.filter((o) => o !== option) : [...selected, option];
     onChange(options.filter((o) => next.includes(o)));
@@ -311,24 +349,14 @@ export const MultiSelectQuestion: React.FC<MultiSelectQuestionProps> = ({ label,
       <div className="flex flex-wrap gap-2">
         {options.map((option) => {
           const active = selected.includes(option);
-          return (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={active}
-              onClick={() => toggle(option)}
-              className="rounded-full px-4 py-2 text-[13px] font-semibold transition-all"
-              style={{
-                backgroundColor: active ? hexA(ACCENT, 0.14) : '#F7FAFC',
-                border: active ? `1.5px solid ${ACCENT}` : `1px solid ${PALE_BORDER}`,
-                color: active ? DARK : '#4A5568',
-              }}
-            >
-              {option}
-            </button>
-          );
+          return <ChoicePill key={option} option={option} active={active} disabled={!active && atLimit} onClick={() => toggle(option)} />;
         })}
       </div>
+      {maxSelections !== undefined && (
+        <p className="text-[12px] mt-2.5" style={{ color: atLimit ? DARK : '#A0AEC0' }}>
+          {atLimit ? `You've selected the maximum of ${maxSelections}.` : `Select up to ${maxSelections}.`}
+        </p>
+      )}
       {needsSpecify && onOtherChange && (
         <input
           type="text"

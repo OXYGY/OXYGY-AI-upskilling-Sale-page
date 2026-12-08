@@ -12,11 +12,11 @@
 // 2. `mp_experimentation_describe` is "conditional_on": "mp_experimentation_space", but that
 //    trigger question is a 1–5 Likert, not yes/no. Implemented as: the follow-up appears once the
 //    Likert answer is 4 or 5 ("Somewhat agree"/"Strongly agree"). That threshold is a guess.
-// 3. `rt_tool_satisfaction` ("tool_usage") has no defined list of tools — the source only implies
-//    "whatever tools the respondent has access to". A placeholder tool list is used below; swap for
-//    a real one (e.g. the client's approved tools) when available. For each tool it captures
-//    frequency of use (stored under `rt_tool_satisfaction_frequency`, context only, not scored) and
-//    satisfaction (stored under `rt_tool_satisfaction`, scored, 1–5 or N/A).
+// 3. `rt_tool_satisfaction` ("tool_usage") rates only the tools the respondent ticked in
+//    `prof_tools_used` (plus their "Other" answer), capped at MAX_RATED_TOOLS (3 Dec review). If
+//    they ticked none, the question is skipped. For each tool it captures frequency of use (stored
+//    under `rt_tool_satisfaction_frequency`, context only, not scored) and satisfaction (stored
+//    under `rt_tool_satisfaction`, scored, 1–5 or N/A).
 // 4. `demo_location` is `open_text` in the source with a note "Open field or country/region
 //    dropdown" — implemented as open text since that's the literal type given.
 // 5. The "Supervisory Encouragement" category exists in the source but has zero questions
@@ -26,6 +26,9 @@
 //    customising the survey. "Other (please specify)" captures anything not listed.
 
 export type QuestionType = 'likert' | 'likert_multi' | 'tool_usage' | 'single_select' | 'multi_select' | 'open_text';
+
+/** Most tools one respondent is asked to rate (3 Dec review). Also caps `prof_tools_used`. */
+export const MAX_RATED_TOOLS = 10;
 
 /** Frequency scale for the per-tool usage question. Context only, never scored. */
 export const TOOL_FREQUENCY_OPTIONS = ['Never', 'Rarely', 'Monthly', 'Weekly', 'Daily'];
@@ -95,8 +98,15 @@ export interface SurveyQuestion {
   conditionalOn?: string;
   /** GUESS (see file header, point 2): Likert value on `conditionalOn` that reveals this question. */
   conditionalMinValue?: number;
-  /** likert_multi / tool_usage only — placeholder rating targets (see file header, point 3). */
+  /** likert_multi only — placeholder rating targets. */
   multiItems?: string[];
+  /** tool_usage only — take the rows from this multi_select question's answer (file header, point 3). */
+  itemsFrom?: string;
+  /** multi_select only — the most options a respondent can tick. */
+  maxSelections?: number;
+  /** likert only — optional free-text follow-ups shown under the question once it's answered.
+   * Stored under their own ids; never scored. */
+  followUps?: { id: string; label: string }[];
 }
 
 export const QUESTION_BANK: SurveyQuestion[] = [
@@ -110,7 +120,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // Self-reported, so never scored: nobody is penalised for not using AI yet (3 Dec review).
   // Used to slice and interpret the two axis scores, e.g. proficiency by department.
   // GUESS (see file header, point 6): placeholder tool list — customise per client.
-  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)'] },
+  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', maxSelections: MAX_RATED_TOOLS, label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)'] },
   { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I regularly use generative AI tools (ChatGPT, Copilot, Claude) to complete tasks at work' },
   { id: 'lit_prompting', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
   { id: 'lit_tool_fit', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
@@ -133,7 +143,11 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // Draft wording — tools / data / data-governance items pending Yuji's review.
   { id: 'om_ai_budgeting', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I understand how AI is factored into my organisation's budgeting and planning" },
   { id: 'om_tool_clarity', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I know which AI tools I am expected to use in my work' },
-  { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access the data I need to use AI tools in my work' },
+  { id: 'om_data_availability', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access the data I need to use AI tools in my work',
+    followUps: [
+      { id: 'om_data_sources', label: 'Where does the data you use with AI come from (e.g. which systems or teams)?' },
+      { id: 'om_data_obstacles', label: 'What, if anything, gets in the way of accessing the data you need?' },
+    ] },
   { id: 'om_data_governance', category: 'organisationalMotivation', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: "I understand my organisation's data strategy, including who is responsible for data and which data I can and cannot use with AI" },
 
   // ---------------- Management Practices (→ Work Environment axis; the two governance items → Strategic Context) ----------------
@@ -147,18 +161,29 @@ export const QUESTION_BANK: SurveyQuestion[] = [
 
   // ---------------- Resources & Teamwork (→ Work Environment axis) ----------------
   { id: 'rt_time', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have enough time to explore and develop new ideas' },
-  { id: 'rt_right_people', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I believe my organisation has people with the right skills to support AI adoption' },
-  { id: 'rt_budget', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access budget or resources for AI initiatives when I need them' },
+  { id: 'rt_right_people', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I believe my organisation has people with the right skills to support AI adoption', followUps: [{ id: 'rt_right_people_why', label: 'Why did you give this rating?' }] },
+  { id: 'rt_budget', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I can access budget or resources for AI initiatives when I need them', followUps: [{ id: 'rt_budget_why', label: 'Why did you give this rating?' }] },
   { id: 'rt_upskilling_opportunities', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have ongoing opportunities to develop my AI skills' },
   { id: 'rt_upskilling_quality', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I have received or have access to AI training that is effective, relevant to my role, and hands-on' },
   { id: 'rt_team_diversity', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are set up to maximise diversity in terms of competencies, experiences, and knowledge' },
   { id: 'rt_trust', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I feel safe sharing ideas openly with my team' },
   { id: 'rt_trust_management', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'I feel safe sharing ideas openly with management' },
   { id: 'rt_team_idea_generation', category: 'resourcesTeamwork', type: 'likert', scored: true, allowNotApplicable: true, label: 'Teams are effective at generating and developing new ideas together' },
-  // GUESS (see file header, point 3): placeholder tool list — source gives no fixed tool list.
-  { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'tool_usage', scored: true, allowNotApplicable: true, label: 'For each AI tool available to you, how often do you use it, and how satisfied are you with it?', multiItems: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Other internal tool'] },
+  // Rows come from the tools ticked in prof_tools_used (see file header, point 3).
+  { id: 'rt_tool_satisfaction', category: 'resourcesTeamwork', type: 'tool_usage', scored: true, allowNotApplicable: true, itemsFrom: 'prof_tools_used', label: 'For each AI tool you said you use, how often do you use it, and how satisfied are you with it?' },
 ];
 
+
+/** Rows for a tool_usage question: the tools ticked in its `itemsFrom` question, with
+ * "Other (please specify)" replaced by what the respondent typed, capped at MAX_RATED_TOOLS. */
+export function toolUsageItems(q: SurveyQuestion, answers: SurveyAnswers): string[] {
+  if (!q.itemsFrom) return q.multiItems ?? [];
+  const picked = answers[q.itemsFrom];
+  if (!Array.isArray(picked)) return [];
+  const other = answers[`${q.itemsFrom}_other`];
+  const otherName = typeof other === 'string' && other.trim() ? other.trim() : 'Other';
+  return picked.map((t) => (/please specify/i.test(t) ? otherName : t)).slice(0, MAX_RATED_TOOLS);
+}
 
 /** The axis a scored question counts towards, or undefined if it isn't on an axis. */
 export const axisOf = (q: SurveyQuestion): AxisId | undefined => (q.scored ? q.axis ?? CATEGORY_AXIS[q.category] : undefined);

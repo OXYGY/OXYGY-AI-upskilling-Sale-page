@@ -3,10 +3,12 @@ import { ChevronLeft, ChevronRight, CheckCircle2, Sparkles } from 'lucide-react'
 import {
   SURVEY_CATEGORY_ORDER,
   SURVEY_CATEGORY_LABELS,
+  QUESTION_BANK,
   questionsForCategory,
   SurveyAnswers,
   SurveyQuestion,
   TOOL_FREQUENCY_OPTIONS,
+  toolUsageItems,
 } from '../../data/innovationReadinessQuestions';
 import { ProgressBar } from './ProgressBar';
 import { LikertTable, LikertMultiQuestion, ToolUsageQuestion, SingleSelectQuestion, MultiSelectQuestion, OpenTextQuestion, AnswerValue, LikertTableRow } from './QuestionInputs';
@@ -28,6 +30,22 @@ function groupQuestions(questions: SurveyQuestion[]): RenderGroup[] {
     }
   }
   return groups;
+}
+
+/** Drops ratings for tools the respondent later unticked, so they aren't scored. */
+function pruneUntickedTools(answers: SurveyAnswers): SurveyAnswers {
+  const pruned = { ...answers };
+  for (const q of QUESTION_BANK) {
+    if (q.type !== 'tool_usage' || !q.itemsFrom) continue;
+    const keep = new Set(toolUsageItems(q, answers));
+    for (const id of [q.id, `${q.id}_frequency`]) {
+      const v = pruned[id];
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        pruned[id] = Object.fromEntries(Object.entries(v).filter(([tool]) => keep.has(tool)));
+      }
+    }
+  }
+  return pruned;
 }
 
 const ACCENT = '#2B4C7E';
@@ -60,6 +78,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
 
   const categoryId = SURVEY_CATEGORY_ORDER[stepIndex];
   const questions = questionsForCategory(categoryId).filter((q) => {
+    // A tool-usage question with no tools to rate (none ticked earlier) is skipped.
+    if (q.type === 'tool_usage' && toolUsageItems(q, answers).length === 0) return false;
     if (!q.conditionalOn) return true;
     const triggerValue = answers[q.conditionalOn];
     return typeof triggerValue === 'number' && triggerValue >= (q.conditionalMinValue ?? 4);
@@ -73,7 +93,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
 
   const goNext = () => {
     if (isLastStep) {
-      onSubmit(answers);
+      onSubmit(pruneUntickedTools(answers));
     } else {
       setStepIndex((i) => i + 1);
       scrollToTopOfQuestions();
@@ -106,6 +126,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
               value: answers[q.id],
               allowNotApplicable: q.allowNotApplicable,
               allowDontKnow: q.allowDontKnow,
+              followUps: q.followUps?.map((f) => ({ ...f, value: answers[f.id] })),
             }));
             return <LikertTable key={group.questions[0].id} rows={rows} onChange={setAnswer} />;
           }
@@ -116,7 +137,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
               <ToolUsageQuestion
                 key={q.id}
                 label={q.label}
-                tools={q.multiItems ?? []}
+                tools={toolUsageItems(q, answers)}
                 frequencyOptions={TOOL_FREQUENCY_OPTIONS}
                 frequency={answers[`${q.id}_frequency`]}
                 satisfaction={answers[q.id]}
@@ -159,6 +180,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
                 onChange={(v) => setAnswer(q.id, v)}
                 otherValue={answers[`${q.id}_other`]}
                 onOtherChange={(v) => setAnswer(`${q.id}_other`, v)}
+                maxSelections={q.maxSelections}
               />
             );
           }
