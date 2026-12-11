@@ -17,7 +17,8 @@
 //    such row), capped at MAX_RATED_TOOLS (3 Dec review). If they use no AI tools, the question is
 //    skipped. For each tool it captures frequency of use (stored
 //    under `rt_tool_satisfaction_frequency`, context only, not scored) and satisfaction (stored
-//    under `rt_tool_satisfaction`, scored, 1–5 or N/A).
+//    under `rt_tool_satisfaction`, 1–5 or N/A). Neither is scored (11 Dec): like the rest of
+//    AI Proficiency & Perceptions, it's context for reading the results.
 // 4. `demo_location` is `open_text` in the source with a note "Open field or country/region
 //    dropdown" — implemented as open text since that's the literal type given.
 // 5. The "Supervisory Encouragement" category exists in the source but has zero questions
@@ -142,15 +143,14 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   { id: 'demo_location', category: 'demographics', type: 'open_text', scored: false, label: 'Where are you based?' },
 
   // ---------------- AI Proficiency & Perceptions (respondent profile — not scored) ----------------
-  // Self-reported, so not scored: nobody is penalised for not using AI yet (3 Dec review). The one
-  // exception is rt_tool_satisfaction, moved here from Resources & Teamwork (see its comment).
+  // Self-reported, so not scored: nobody is penalised for not using AI yet (3 Dec review). That
+  // includes rt_tool_satisfaction, moved here from Resources & Teamwork (see its comment).
   // Used to slice and interpret the two axis scores, e.g. proficiency by department.
   // GUESS (see file header, point 6): placeholder tool list — customise per client.
   { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', exclusiveOption: NO_AI_TOOLS, label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', OTHER_TOOL, NO_AI_TOOLS] },
   // Rows come from the tools ticked just above (see file header, point 3). Asked here, straight
-  // after the tool list, but still scored under Work Environment as before — the one scored item
-  // in this section.
-  { id: 'rt_tool_satisfaction', category: 'aiProficiencyPerceptions', type: 'tool_usage', scored: true, axis: 'workEnvironment', allowNotApplicable: true, itemsFrom: 'prof_tools_used', label: 'For each AI tool you said you use, how often do you use it, and how satisfied are you with it?' },
+  // after the tool list. It used to count towards Work Environment; since 11 Dec it isn't scored.
+  { id: 'rt_tool_satisfaction', category: 'aiProficiencyPerceptions', type: 'tool_usage', scored: false, allowNotApplicable: true, itemsFrom: 'prof_tools_used', label: 'For each AI tool you said you use, how often do you use it, and how satisfied are you with it?' },
   { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, subgroup: 'AI Proficiency', scale: FREQUENCY_LABELS, label: 'How often do you use AI tools (above) to complete tasks at work?' },
   { id: 'lit_prompting', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
   { id: 'lit_tool_fit', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
