@@ -211,6 +211,8 @@ interface ToolUsageQuestionProps {
   tools: string[];
   /** Rows added with "Add another tool": row id → tool name as typed. */
   extraRows: Record<string, string>;
+  /** "Other" was ticked: show a row to name that tool even before any row is added. */
+  otherTicked?: boolean;
   /** Most rows the table may hold, ticked and added together. */
   maxRows: number;
   frequencyOptions: string[];
@@ -228,7 +230,7 @@ interface ToolUsageQuestionProps {
  * satisfaction circles grey out and it's recorded as N/A. Below the ticked tools the respondent
  * can add rows of their own, typing the tool's name, up to `maxRows` rows in all. Answers are
  * keyed by tool name, so renaming an added row carries its answers over. */
-export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label, invalid, tools, extraRows, maxRows, frequencyOptions, frequency, satisfaction, onExtraRowsChange, onFrequencyChange, onSatisfactionChange }) => {
+export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label, invalid, tools, extraRows, otherTicked, maxRows, frequencyOptions, frequency, satisfaction, onExtraRowsChange, onFrequencyChange, onSatisfactionChange }) => {
   const freq = frequency && typeof frequency === 'object' ? (frequency as Record<string, string>) : {};
   const sat = satisfaction && typeof satisfaction === 'object' ? (satisfaction as Record<string, number | null>) : {};
   const neverLabel = frequencyOptions[0];
@@ -245,7 +247,11 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
   };
   const setSat = (tool: string, v: number | null) => onSatisfactionChange({ ...sat, [tool]: v });
 
-  const extraIds = Object.keys(extraRows);
+  // With "Other" ticked and no rows added yet, one blank row is shown ready to name. It becomes a
+  // real row as soon as something is typed in it.
+  const OTHER_ROW = 'other';
+  const extraIds = Object.keys(extraRows).length === 0 && otherTicked ? [OTHER_ROW] : Object.keys(extraRows);
+  const nameOf = (rowId: string) => extraRows[rowId] ?? '';
   const rowCount = tools.length + extraIds.length;
   const canAdd = rowCount < maxRows;
   /** How many rows (ticked or added, other than `exceptId`) already use this name, case ignored. */
@@ -253,7 +259,7 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
     const key = name.trim().toLowerCase();
     return (
       tools.filter((t) => t.toLowerCase() === key).length +
-      extraIds.filter((rid) => rid !== exceptId && extraRows[rid].trim().toLowerCase() === key).length
+      extraIds.filter((rid) => rid !== exceptId && nameOf(rid).trim().toLowerCase() === key).length
     );
   };
   /** Moves (or with `to` undefined, drops) a tool's answers when no other row still uses its name. */
@@ -274,14 +280,14 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
     onExtraRowsChange({ ...extraRows, [`row${Date.now().toString(36)}`]: '' });
   };
   const renameRow = (rowId: string, name: string) => {
-    const from = extraRows[rowId].trim();
+    const from = nameOf(rowId).trim();
     const to = name.trim();
     if (from !== to && to && nameUses(to, rowId) === 0) moveAnswers(from, to, rowId);
     else if (from !== to) moveAnswers(from, undefined, rowId);
     onExtraRowsChange({ ...extraRows, [rowId]: name });
   };
   const removeRow = (rowId: string) => {
-    moveAnswers(extraRows[rowId].trim(), undefined, rowId);
+    moveAnswers(nameOf(rowId).trim(), undefined, rowId);
     const { [rowId]: _gone, ...rest } = extraRows;
     onExtraRowsChange(rest);
   };
@@ -390,7 +396,7 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
             <tbody>
               {tools.map((tool, i) => renderRow(tool, tool, i, <span>{tool}</span>))}
               {extraIds.map((rowId, j) => {
-                const name = extraRows[rowId].trim();
+                const name = nameOf(rowId).trim();
                 const duplicate = !!name && nameUses(name, rowId) > 0;
                 const nameMissing = invalid && (!name || duplicate);
                 return renderRow(
@@ -400,15 +406,16 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
-                      value={extraRows[rowId]}
+                      value={nameOf(rowId)}
                       onChange={(e) => renameRow(rowId, e.target.value)}
-                      placeholder="Tool name"
+                      placeholder={rowId === OTHER_ROW ? 'Name your other tool' : 'Tool name'}
                       aria-label={`Added tool ${j + 1}: name`}
                       maxLength={60}
                       className="min-w-0 flex-1 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-[#2D3748] focus:outline-none"
                       style={{ border: `1.5px solid ${nameMissing ? ERROR : name ? ACCENT : PALE_BORDER}`, backgroundColor: '#FFFFFF' }}
                     />
-                    <button
+                    {/* With "Other" ticked one named row is required, so its last row can't be removed. */}
+                    {otherTicked && extraIds.length === 1 ? <span className="shrink-0 w-7" /> : <button
                       type="button"
                       onClick={() => removeRow(rowId)}
                       aria-label={`Remove added tool ${j + 1}`}
@@ -416,7 +423,7 @@ export const ToolUsageQuestion: React.FC<ToolUsageQuestionProps> = ({ id, label,
                       className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[#718096] hover:bg-[#EDF2F7] hover:text-[#2D3748] transition-colors"
                     >
                       <X size={15} />
-                    </button>
+                    </button>}
                   </div>,
                   nameMissing,
                   duplicate ? 'This tool is already in the table.' : undefined,

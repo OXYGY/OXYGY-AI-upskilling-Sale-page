@@ -10,6 +10,8 @@ import {
   TOOL_FREQUENCY_OPTIONS,
   toolUsageItems,
   baseToolItems,
+  otherToolTicked,
+  usesAnyTool,
   extraToolRows,
   MAX_RATED_TOOLS,
   missingAnswers,
@@ -44,7 +46,7 @@ function pruneUntickedTools(answers: SurveyAnswers): SurveyAnswers {
     if (q.type !== 'tool_usage' || !q.itemsFrom) continue;
     const keep = new Set(toolUsageItems(q, answers));
     // With no tools ticked the question was skipped, so rows added to it go too.
-    if (keep.size === 0) delete pruned[`${q.id}_extra`];
+    if (!usesAnyTool(q, answers)) delete pruned[`${q.id}_extra`];
     for (const id of [q.id, `${q.id}_frequency`]) {
       const v = pruned[id];
       if (v && typeof v === 'object' && !Array.isArray(v)) {
@@ -89,7 +91,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
   const categoryId = SURVEY_CATEGORY_ORDER[stepIndex];
   const questions = questionsForCategory(categoryId).filter((q) => {
     // A tool-usage question with no tools to rate (none ticked earlier) is skipped.
-    if (q.type === 'tool_usage' && toolUsageItems(q, answers).length === 0) return false;
+    if (q.type === 'tool_usage' && !usesAnyTool(q, answers)) return false;
     if (!q.conditionalOn) return true;
     const triggerValue = answers[q.conditionalOn];
     return typeof triggerValue === 'number' && triggerValue >= (q.conditionalMinValue ?? 4);
@@ -162,6 +164,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ initialAnswers, demoLabe
                 label={q.label}
                 tools={baseToolItems(q, answers)}
                 extraRows={extraToolRows(q, answers)}
+                otherTicked={otherToolTicked(q, answers)}
                 maxRows={MAX_RATED_TOOLS}
                 onExtraRowsChange={(v) => setAnswer(`${q.id}_extra`, v)}
                 frequencyOptions={TOOL_FREQUENCY_OPTIONS}

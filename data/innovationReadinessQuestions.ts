@@ -13,8 +13,9 @@
 //    trigger question is a 1–5 Likert, not yes/no. Implemented as: the follow-up appears once the
 //    Likert answer is 4 or 5 ("Somewhat agree"/"Strongly agree"). That threshold is a guess.
 // 3. `rt_tool_satisfaction` ("tool_usage") rates only the tools the respondent ticked in
-//    `prof_tools_used` (plus their "Other" answer), capped at MAX_RATED_TOOLS (3 Dec review). If
-//    they ticked none, the question is skipped. For each tool it captures frequency of use (stored
+//    `prof_tools_used`, plus any rows they add and name in the table itself ("Other" opens one
+//    such row), capped at MAX_RATED_TOOLS (3 Dec review). If they use no AI tools, the question is
+//    skipped. For each tool it captures frequency of use (stored
 //    under `rt_tool_satisfaction_frequency`, context only, not scored) and satisfaction (stored
 //    under `rt_tool_satisfaction`, scored, 1–5 or N/A).
 // 4. `demo_location` is `open_text` in the source with a note "Open field or country/region
@@ -23,7 +24,8 @@
 //    ("status": "pending" — not yet written). It is intentionally left out of
 //    `SURVEY_CATEGORY_ORDER` so the form doesn't render an empty step; add it once questions exist.
 // 6. `prof_tools_used` uses a placeholder tool list — swap for the client's own tools when
-//    customising the survey. "Other (please specify)" captures anything not listed.
+//    customising the survey. "Other" captures anything not listed: the respondent names those
+//    tools in the rating table that follows, not in a text box here.
 
 export type QuestionType = 'likert' | 'likert_multi' | 'tool_usage' | 'single_select' | 'multi_select' | 'open_text';
 
@@ -31,6 +33,8 @@ export type QuestionType = 'likert' | 'likert_multi' | 'tool_usage' | 'single_se
 export const MAX_RATED_TOOLS = 10;
 
 /** `prof_tools_used` answer for someone who doesn't use AI tools. Can't be combined with a tool. */
+/** Plain tick in `prof_tools_used`: the respondent names these tools as rows in the rating table. */
+export const OTHER_TOOL = 'Other';
 export const NO_AI_TOOLS = "I don't use any AI tools";
 
 /** Frequency scale, least to most often, so the right-hand end (5) is always the desirable one.
@@ -41,7 +45,9 @@ export const FREQUENCY_LABELS = ['Never', 'Less than once a month', 'At least on
 
 /** Dropdown options for the per-tool usage question: the frequency scale plus "Multiple times a
  * day". A dropdown, not a 1–5 scale, so it can take a sixth option. Context only, never scored. */
-export const TOOL_FREQUENCY_OPTIONS = [...FREQUENCY_LABELS, 'Multiple times a day'];
+/** The per-tool dropdown goes one step further, so its daily option reads "About once a day" to
+ * avoid overlapping with "Multiple times a day". */
+export const TOOL_FREQUENCY_OPTIONS = [...FREQUENCY_LABELS.slice(0, -1), 'About once a day', 'Multiple times a day'];
 
 export type SurveyCategoryId =
   | 'demographics'
@@ -140,7 +146,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // exception is rt_tool_satisfaction, moved here from Resources & Teamwork (see its comment).
   // Used to slice and interpret the two axis scores, e.g. proficiency by department.
   // GUESS (see file header, point 6): placeholder tool list — customise per client.
-  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', exclusiveOption: NO_AI_TOOLS, otherHint: `Add up to ${MAX_RATED_TOOLS} tools, separated by commas.`, label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', 'Other (please specify)', NO_AI_TOOLS] },
+  { id: 'prof_tools_used', category: 'aiProficiencyPerceptions', type: 'multi_select', scored: false, subgroup: 'AI Proficiency', exclusiveOption: NO_AI_TOOLS, label: 'Which AI tools do you use for work? Select all that apply.', options: ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Google Gemini', OTHER_TOOL, NO_AI_TOOLS] },
   // Rows come from the tools ticked just above (see file header, point 3). Asked here, straight
   // after the tool list, but still scored under Work Environment as before — the one scored item
   // in this section.
@@ -197,18 +203,23 @@ export const QUESTION_BANK: SurveyQuestion[] = [
 /** Rows for a tool_usage question: the tools ticked in its `itemsFrom` question, with
  * "Other (please specify)" replaced by each tool the respondent typed (comma-separated), capped
  * at MAX_RATED_TOOLS rows in total. */
-/** The tools ticked in the `itemsFrom` question, with "Other" expanded to the names typed for it. */
+/** The named tools ticked in the `itemsFrom` question ("Other" and "no tools" excluded). */
 export function baseToolItems(q: SurveyQuestion, answers: SurveyAnswers): string[] {
   if (!q.itemsFrom) return q.multiItems ?? [];
   const picked = answers[q.itemsFrom];
   if (!Array.isArray(picked)) return [];
-  const other = answers[`${q.itemsFrom}_other`];
-  const typed = typeof other === 'string' ? other.split(',').map((t) => t.trim()).filter(Boolean) : [];
-  const otherNames = typed.length > 0 ? typed.slice(0, MAX_RATED_TOOLS) : ['Other'];
-  const rows = picked
-    .filter((t) => t !== NO_AI_TOOLS)
-    .flatMap((t) => (/please specify/i.test(t) ? otherNames : [t]));
-  return [...new Set(rows)].slice(0, MAX_RATED_TOOLS);
+  return picked.filter((t) => t !== NO_AI_TOOLS && t !== OTHER_TOOL).slice(0, MAX_RATED_TOOLS);
+}
+
+/** Whether "Other" was ticked in the `itemsFrom` question, so at least one tool must be named. */
+export function otherToolTicked(q: SurveyQuestion, answers: SurveyAnswers): boolean {
+  const picked = q.itemsFrom ? answers[q.itemsFrom] : undefined;
+  return Array.isArray(picked) && picked.includes(OTHER_TOOL);
+}
+
+/** Whether the tool table is shown at all: any tool ticked, "Other" included. */
+export function usesAnyTool(q: SurveyQuestion, answers: SurveyAnswers): boolean {
+  return baseToolItems(q, answers).length > 0 || otherToolTicked(q, answers);
 }
 
 /** Rows the respondent added with "Add another tool": row id → tool name as typed (may be blank). */
@@ -220,8 +231,8 @@ export function extraToolRows(q: SurveyQuestion, answers: SurveyAnswers): Record
 /** Every tool to rate: the ticked ones, then any named added rows, capped at MAX_RATED_TOOLS.
  * Empty when no tools were ticked (e.g. "I don't use any AI tools"), which hides the question. */
 export function toolUsageItems(q: SurveyQuestion, answers: SurveyAnswers): string[] {
+  if (!usesAnyTool(q, answers)) return [];
   const base = baseToolItems(q, answers);
-  if (base.length === 0) return [];
   const extras = Object.values(extraToolRows(q, answers)).map((n) => n.trim()).filter(Boolean);
   return [...new Set([...base, ...extras])].slice(0, MAX_RATED_TOOLS);
 }
@@ -230,8 +241,8 @@ const isBlank = (v: AnswerValue) => typeof v !== 'string' || v.trim() === '';
 
 /**
  * Every answer still missing among `questions` (the ones currently shown), as the ids to highlight:
- * a question id, or a follow-up id. All questions are required, including demographics, with one
- * exception: the free-text "Other" tool name in `prof_tools_used` (3 Dec review follow-up).
+ * a question id, or a follow-up id. All questions are required, including demographics. Tools
+ * behind "Other" in `prof_tools_used` are named as rows of the rating table, which requires them.
  * N/A and "I don't know" count as answers.
  */
 export function missingAnswers(questions: SurveyQuestion[], answers: SurveyAnswers): string[] {
@@ -257,7 +268,10 @@ export function missingAnswers(questions: SurveyQuestion[], answers: SurveyAnswe
         const sat = (v ?? {}) as Record<string, unknown>;
         // An added row needs a name that isn't already in the table.
         const seen = new Set(baseToolItems(q, answers).map((t) => t.toLowerCase()));
-        const badExtra = Object.values(extraToolRows(q, answers)).some((n) => {
+        const extraNames = Object.values(extraToolRows(q, answers));
+        // "Other" ticked: at least one tool has to be named in the table.
+        const otherUnnamed = otherToolTicked(q, answers) && !extraNames.some((n) => n.trim());
+        const badExtra = otherUnnamed || extraNames.some((n) => {
           const key = n.trim().toLowerCase();
           if (!key || seen.has(key)) return true;
           seen.add(key);
