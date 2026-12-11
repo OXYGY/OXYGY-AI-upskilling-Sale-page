@@ -170,7 +170,6 @@ export const DEMO_PERSONA_INPUTS: DemoPersonaInput[] = [
       demo_location: 'London, UK',
 
       prof_tools_used: ['ChatGPT', 'Microsoft Copilot', 'Claude'],
-      lit_uses_genai: 5,
       lit_prompting: 5,
       lit_tool_fit: 4,
       lit_seeks_tools: 5,

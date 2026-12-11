@@ -38,17 +38,11 @@ export const MAX_RATED_TOOLS = 10;
 export const OTHER_TOOL = 'Other';
 export const NO_AI_TOOLS = "I don't use any AI tools";
 
-/** Frequency scale, least to most often, so the right-hand end (5) is always the desirable one.
- * Each point is defined rather than left to interpretation (3 Dec review: "regularly" needed a
- * definition). DRAFT thresholds — confirm with the team. Used for the per-tool usage question and
- * for `lit_uses_genai`. */
-export const FREQUENCY_LABELS = ['Never', 'Less than once a month', 'At least once a month', 'At least once a week', 'At least once a day'];
-
-/** Dropdown options for the per-tool usage question: the frequency scale plus "Multiple times a
- * day". A dropdown, not a 1–5 scale, so it can take a sixth option. Context only, never scored. */
-/** The per-tool dropdown goes one step further, so its daily option reads "About once a day" to
- * avoid overlapping with "Multiple times a day". */
-export const TOOL_FREQUENCY_OPTIONS = [...FREQUENCY_LABELS.slice(0, -1), 'About once a day', 'Multiple times a day'];
+/** Dropdown options for the per-tool usage question, least to most often. Each point is defined
+ * rather than left to interpretation (3 Dec review: "regularly" needed a definition), and the daily
+ * option reads "About once a day" so it doesn't overlap "Multiple times a day". DRAFT thresholds —
+ * confirm with the team. Context only, never scored. */
+export const TOOL_FREQUENCY_OPTIONS = ['Never', 'Less than once a month', 'At least once a month', 'At least once a week', 'About once a day', 'Multiple times a day'];
 
 export type SurveyCategoryId =
   | 'demographics'
@@ -108,7 +102,7 @@ export interface SurveyQuestion {
   scored: boolean;
   /** likert/likert_multi only — Not Applicable is always offered and always excluded from scoring. */
   allowNotApplicable?: boolean;
-  /** likert only — labels for points 1–5 when not the agreement scale (e.g. FREQUENCY_LABELS).
+  /** likert only — labels for points 1–5 when not the agreement scale (e.g. a frequency scale).
    * Point 5 must always be the desirable answer. */
   scale?: string[];
   /** likert only — also offer "I don't know", for organisation-level facts a respondent may not
@@ -151,7 +145,6 @@ export const QUESTION_BANK: SurveyQuestion[] = [
   // Rows come from the tools ticked just above (see file header, point 3). Asked here, straight
   // after the tool list. It used to count towards Work Environment; since 11 Dec it isn't scored.
   { id: 'rt_tool_satisfaction', category: 'aiProficiencyPerceptions', type: 'tool_usage', scored: false, allowNotApplicable: true, itemsFrom: 'prof_tools_used', label: 'For each AI tool you said you use, how often do you use it, and how satisfied are you with it?' },
-  { id: 'lit_uses_genai', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, subgroup: 'AI Proficiency', scale: FREQUENCY_LABELS, label: 'How often do you use AI tools (above) to complete tasks at work?' },
   { id: 'lit_prompting', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can write effective prompts and provide the right context to get useful outputs from AI tools' },
   { id: 'lit_tool_fit', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I can assess whether an AI tool is appropriate for a given task before using it' },
   { id: 'lit_seeks_tools', category: 'aiProficiencyPerceptions', type: 'likert', scored: false, allowNotApplicable: true, subgroup: 'AI Proficiency', label: 'I actively seek out new AI tools or features relevant to my work' },
