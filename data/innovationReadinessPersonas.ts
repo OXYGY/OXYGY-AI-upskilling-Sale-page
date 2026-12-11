@@ -193,6 +193,7 @@ export const DEMO_PERSONA_INPUTS: DemoPersonaInput[] = [
 
       mp_communication_flow: 3,
       mp_experimentation_space: 2,
+      mp_experimentation_describe: 'Nothing formal. A sandbox to try tools on real (anonymised) data would help.',
       mp_risk_balance: 3,
       mp_governance_recognition: 2,
       mp_networks: 3,

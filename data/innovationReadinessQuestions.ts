@@ -9,9 +9,9 @@
 //    review, the two governance items (mp_risk_balance, mp_governance_recognition) are asked in
 //    Management Practices but scored under Strategic Context only (`axis` override below), so no
 //    question counts towards both axes.
-// 2. `mp_experimentation_describe` is "conditional_on": "mp_experimentation_space", but that
-//    trigger question is a 1–5 Likert, not yes/no. Implemented as: the follow-up appears once the
-//    Likert answer is 4 or 5 ("Somewhat agree"/"Strongly agree"). That threshold is a guess.
+// 2. `mp_experimentation_describe` was "conditional_on": "mp_experimentation_space" (shown only
+//    for an answer of 4 or 5). Since 11 Dec it's a follow-up asked whatever the answer, so its
+//    wording no longer starts "If yes".
 // 3. `rt_tool_satisfaction` ("tool_usage") rates only the tools the respondent ticked in
 //    `prof_tools_used`, plus any rows they add and name in the table itself ("Other" opens one
 //    such row), capped at MAX_RATED_TOOLS (3 Dec review). If they use no AI tools, the question is
@@ -173,8 +173,7 @@ export const QUESTION_BANK: SurveyQuestion[] = [
 
   // ---------------- Management Practices (→ Work Environment axis; the two governance items → Strategic Context) ----------------
   { id: 'mp_communication_flow', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, label: 'I can easily share information and ideas with colleagues across the organisation' },
-  { id: 'mp_experimentation_space', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I have access to a dedicated space or programme for experimenting with AI ideas (e.g. innovation challenges, sandboxes, pilot programmes)' },
-  { id: 'mp_experimentation_describe', category: 'managementPractices', type: 'open_text', scored: false, conditionalOn: 'mp_experimentation_space', conditionalMinValue: 4, label: 'If yes, please describe the initiative' },
+  { id: 'mp_experimentation_space', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I have access to a dedicated space or programme for experimenting with AI ideas (e.g. innovation challenges, sandboxes, pilot programmes)', followUps: [{ id: 'mp_experimentation_describe', label: "Please describe the initiative, or what would help you experiment with AI if you don't have one" }] },
   { id: 'mp_risk_balance', category: 'managementPractices', type: 'likert', scored: true, axis: 'strategicContext', allowNotApplicable: true, allowDontKnow: true, label: 'I feel encouraged to try AI tools, and I know the limits on how to use them' },
   { id: 'mp_governance_recognition', category: 'managementPractices', type: 'likert', scored: true, axis: 'strategicContext', allowNotApplicable: true, allowDontKnow: true, label: 'I believe my AI and innovation contributions would be recognised and rewarded fairly and transparently' },
   { id: 'mp_networks', category: 'managementPractices', type: 'likert', scored: true, allowNotApplicable: true, allowDontKnow: true, label: 'I am connected to internal or external networks that help me learn about and use AI' },
